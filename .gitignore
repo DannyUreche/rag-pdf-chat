@@ -13,3 +13,5 @@ uploaded_files/
 .env
 .idea/
 .vscode/
+# Tests / tooling
+.pytest_cache/

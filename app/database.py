@@ -1,22 +1,15 @@
-import os
-from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import declarative_base
 
-# Am actualizat credențialele cu rag_user:rag_password exact ca în docker-compose.yml
-SQLALCHEMY_DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql+asyncpg://rag_user:rag_password@localhost:5432/rag_db"
-)
+from app.config import DATABASE_URL
 
-# Creăm motorul asincron pentru PostgreSQL
-engine = create_async_engine(SQLALCHEMY_DATABASE_URL, echo=False)
+# Motorul asincron folosit de FastAPI
+engine = create_async_engine(DATABASE_URL, echo=False, pool_pre_ping=True)
 
-# Generatorul de sesiuni asincrone folosit și de FastAPI, și de Celery
-async_session_maker = async_sessionmaker(
-    engine, class_=AsyncSession, expire_on_commit=False
-)
+async_session_maker = async_sessionmaker(engine, class_=AsyncSession, expire_on_commit=False)
 
 Base = declarative_base()
+
 
 # Dependency pentru rutele FastAPI
 async def get_db():

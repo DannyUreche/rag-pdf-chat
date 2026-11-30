@@ -1,0 +1,36 @@
+"""Configurare centralizată, citită din variabile de mediu (vezi .env.example)."""
+import os
+
+
+def _int(name: str, default: int) -> int:
+    return int(os.getenv(name, default))
+
+
+DATABASE_URL = os.getenv(
+    "DATABASE_URL", "postgresql+asyncpg://rag_user:rag_password@localhost:5432/rag_db"
+)
+# Workerul Celery folosește un driver sincron (psycopg2) – derivăm URL-ul automat.
+SYNC_DATABASE_URL = os.getenv(
+    "SYNC_DATABASE_URL", DATABASE_URL.replace("+asyncpg", "+psycopg2")
+)
+REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+
+UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploaded_files")
+MAX_UPLOAD_MB = _int("MAX_UPLOAD_MB", 50)
+
+# Autentificare JWT
+JWT_SECRET_KEY = os.getenv("JWT_SECRET_KEY", "change-me-in-production-use-a-long-random-secret")
+JWT_ALGORITHM = "HS256"
+ACCESS_TOKEN_EXPIRE_MINUTES = _int("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 24)
+
+# Embeddings
+EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "all-MiniLM-L6-v2")
+EMBEDDING_DIM = 384
+CHUNK_SIZE = _int("CHUNK_SIZE", 1000)
+CHUNK_OVERLAP = _int("CHUNK_OVERLAP", 200)
+
+# Retrieval / LLM
+TOP_K = _int("TOP_K", 5)
+LLM_MODEL = os.getenv("LLM_MODEL", "claude-opus-5-5")
+LLM_EFFORT = os.getenv("LLM_EFFORT", "medium")  # low | medium | high | xhigh | max
+LLM_MAX_TOKENS = _int("LLM_MAX_TOKENS", 16000)

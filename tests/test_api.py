@@ -1,0 +1,160 @@
+"""Test de integrare end-to-end: necesită PostgreSQL cu pgvector (vezi DATABASE_URL din conftest).
+Modelul de embeddings și Celery sunt înlocuite cu variante deterministe/sincrone."""
+import hashlib
+import math
+import re
+
+import pymupdf
+import pytest
+from sqlalchemy import text
+
+from app import config
+from app.config import EMBEDDING_DIM
+
+
+def fake_embed(texts: list[str]) -> list[list[float]]:
+    """Bag-of-words cu hashing: texte cu cuvinte comune au vectori apropiați."""
+    out = []
+    for t in texts:
+        v = [0.0] * EMBEDDING_DIM
+        for w in re.findall(r"\w+", t.lower()):
+            v[int(hashlib.md5(w.encode()).hexdigest(), 16) % EMBEDDING_DIM] += 1.0
+        n = math.sqrt(sum(x * x for x in v)) or 1.0
+        out.append([x / n for x in v])
+    return out
+
+
+def make_pdf(path, pages):
+    doc = pymupdf.open()
+    for txt in pages:
+        doc.new_page().insert_textbox(pymupdf.Rect(72, 72, 540, 770), txt)
+    doc.save(path)
+    return path
+
+
+@pytest.fixture
+def anyio_backend():
+    return "asyncio"
+
+
+async def _db_available() -> bool:
+    from app.database import engine
+
+    try:
+        async with engine.connect() as conn:
+            await conn.execute(text("SELECT 1"))
+        return True
+    except Exception:
+        return False
+
+
+@pytest.mark.anyio
+async def test_full_flow(tmp_path, monkeypatch):
+    import httpx
+
+    from app import celery_worker
+    from app.database import Base, engine
+    from app.init_db import init_models
+    from app.main import app
+    from app.routers import chat as chat_router
+
+    if not await _db_available():
+        await engine.dispose()
+        pytest.skip("PostgreSQL indisponibil")
+
+    async with engine.begin() as conn:
+        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        await conn.run_sync(Base.metadata.drop_all)
+    await init_models()
+
+    monkeypatch.setattr(config, "UPLOAD_DIR", str(tmp_path))
+    monkeypatch.setattr(chat_router, "embed_query", lambda q: fake_embed([q])[0])
+
+    class FakeTask:
+        id = "fake-task"
+
+    def run_now(document_id):
+        with celery_worker.get_sync_session() as s:
+            celery_worker.process_document(document_id, s, embed_fn=fake_embed)
+        return FakeTask()
+
+    monkeypatch.setattr(celery_worker.process_pdf_task, "delay", run_now)
+
+    transport = httpx.ASGITransport(app=app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        assert (await c.get("/health")).json()["database"] == "ok"
+
+        # Înregistrare + login
+        r = await c.post("/users/", json={"email": "Ana@Example.com", "password": "parola1234"})
+        assert r.status_code == 201, r.text
+        assert (await c.post("/users/", json={"email": "ana@example.com", "password": "parola1234"})).status_code == 400
+        assert (await c.post("/auth/token", data={"username": "ana@example.com", "password": "gresit123"})).status_code == 401
+        r = await c.post("/auth/token", data={"username": "ana@example.com", "password": "parola1234"})
+        h = {"Authorization": f"Bearer {r.json()['access_token']}"}
+        assert (await c.get("/users/me", headers=h)).json()["email"] == "ana@example.com"
+
+        # Rutele protejate cer autentificare
+        assert (await c.get("/documents")).status_code == 401
+
+        # Upload invalid
+        r = await c.post("/documents/upload", headers=h, files={"file": ("x.pdf", b"not a pdf", "application/pdf")})
+        assert r.status_code == 400
+        r = await c.post("/documents/upload", headers=h, files={"file": ("x.txt", b"%PDF-", "text/plain")})
+        assert r.status_code == 400
+
+        # Upload valid -> procesat (sincron în test)
+        pdf = make_pdf(tmp_path / "src.pdf", [
+            "Pisicile sunt animale domestice. Pisicile dorm mult si torc.",
+            "Capitala Frantei este Paris. Turnul Eiffel se afla in Paris.",
+        ])
+        r = await c.post("/documents/upload", headers=h, files={"file": ("cunostinte.pdf", pdf.read_bytes(), "application/pdf")})
+        assert r.status_code == 202, r.text
+        doc_id = r.json()["document_id"]
+
+        r = await c.get(f"/documents/{doc_id}", headers=h)
+        d = r.json()
+        assert d["status"] == "completed", d
+        assert d["num_pages"] == 2 and d["num_chunks"] == 2
+
+        # PDF fără text -> failed cu mesaj
+        empty = make_pdf(tmp_path / "empty.pdf", [""])
+        r = await c.post("/documents/upload", headers=h, files={"file": ("gol.pdf", empty.read_bytes(), "application/pdf")})
+        bad_id = r.json()["document_id"]
+        bad = (await c.get(f"/documents/{bad_id}", headers=h)).json()
+        assert bad["status"] == "failed" and "text" in bad["error_message"]
+
+        docs = (await c.get("/documents", headers=h)).json()
+        assert {x["id"] for x in docs} == {doc_id, bad_id}
+
+        # Căutare semantică
+        r = await c.post("/search", headers=h, json={"query": "Care este capitala Frantei Paris", "top_k": 2})
+        res = r.json()["results"]
+        assert res[0]["page_number"] == 2 and res[0]["filename"] == "cunostinte.pdf"
+        assert res[0]["score"] >= res[1]["score"]
+
+        # Chat fără LLM configurat -> răspuns explicativ + surse
+        r = await c.post("/chat", headers=h, json={"question": "Ce fac pisicile?", "top_k": 1})
+        body = r.json()
+        assert "ANTHROPIC_API_KEY" in body["answer"]
+        assert body["sources"][0]["page_number"] == 1
+
+        # Streaming SSE
+        async with c.stream("POST", "/chat/stream", headers=h, json={"question": "pisicile"}) as s:
+            raw = "".join([chunk async for chunk in s.aiter_text()])
+        assert raw.startswith("event: sources") and "event: done" in raw
+
+        # Izolare între utilizatori
+        await c.post("/users/", json={"email": "bob@example.com", "password": "parola1234"})
+        tok = (await c.post("/auth/token", data={"username": "bob@example.com", "password": "parola1234"})).json()["access_token"]
+        hb = {"Authorization": f"Bearer {tok}"}
+        assert (await c.get(f"/documents/{doc_id}", headers=hb)).status_code == 404
+        assert (await c.post("/search", headers=hb, json={"query": "Paris"})).json()["results"] == []
+
+        # Ștergere (cu cascadă pe fragmente)
+        assert (await c.delete(f"/documents/{doc_id}", headers=h)).status_code == 204
+        assert (await c.get(f"/documents/{doc_id}", headers=h)).status_code == 404
+        async with engine.connect() as conn:
+            n = (await conn.execute(text("SELECT count(*) FROM document_chunks"))).scalar()
+        assert n == 0
+
+    await engine.dispose()

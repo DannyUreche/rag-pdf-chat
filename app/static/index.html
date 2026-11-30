@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RAG PDF Chat</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --text:#1c2230; --muted:#6b7280; --accent:#2563eb; --border:#e3e6eb; --ok:#15803d; --warn:#b45309; --err:#b91c1c; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#0f1218; --card:#171b23; --text:#e6e9ef; --muted:#9aa3b2; --accent:#60a5fa; --border:#2a303c; --ok:#4ade80; --warn:#fbbf24; --err:#f87171; } }
+  * { box-sizing:border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+  header { padding:12px 16px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; background:var(--card); }
+  h1 { font-size:18px; margin:0; } h2 { font-size:15px; margin:0 0 10px; }
+  main { max-width:1100px; margin:0 auto; padding:16px; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; }
+  .grid { display:grid; grid-template-columns:320px 1fr; gap:16px; }
+  @media (max-width:800px) { .grid { grid-template-columns:1fr; } }
+  input, textarea, button { font:inherit; color:inherit; }
+  input[type=email], input[type=password], textarea { width:100%; padding:8px 10px; border:1px solid var(--border); border-radius:8px; background:var(--bg); }
+  button { padding:8px 14px; border:0; border-radius:8px; background:var(--accent); color:#fff; cursor:pointer; }
+  button.secondary { background:transparent; color:var(--text); border:1px solid var(--border); }
+  button:disabled { opacity:.5; cursor:default; }
+  .row { display:flex; gap:8px; align-items:center; margin-top:8px; flex-wrap:wrap; }
+  .muted { color:var(--muted); font-size:13px; }
+  .doc { padding:8px 0; border-bottom:1px solid var(--border); display:flex; gap:8px; align-items:flex-start; }
+  .doc:last-child { border-bottom:0; }
+  .doc .name { flex:1; word-break:break-word; }
+  .badge { font-size:12px; padding:1px 8px; border-radius:99px; border:1px solid currentColor; }
+  .completed { color:var(--ok); } .pending, .processing { color:var(--warn); } .failed { color:var(--err); }
+  #messages { min-height:300px; max-height:60vh; overflow-y:auto; display:flex; flex-direction:column; gap:12px; margin-bottom:12px; }
+  .msg { padding:10px 12px; border-radius:10px; white-space:pre-wrap; }
+  .msg.user { align-self:flex-end; background:var(--accent); color:#fff; max-width:85%; }
+  .msg.assistant { background:var(--bg); border:1px solid var(--border); }
+  details { margin-top:8px; font-size:13px; } summary { cursor:pointer; color:var(--muted); }
+  .src { margin:6px 0; padding:6px 8px; border-left:3px solid var(--accent); background:var(--card); }
+  .hidden { display:none !important; }
+  .error { color:var(--err); font-size:13px; min-height:1em; }
+</style>
+</head>
+<body>
+<header>
+  <h1>📄 RAG PDF Chat</h1>
+  <div class="row" style="margin:0">
+    <span id="who" class="muted"></span>
+    <button id="logout" class="secondary hidden">Ieșire</button>
+  </div>
+</header>
+<main>
+  <section id="auth" class="card" style="max-width:380px;margin:40px auto">
+    <h2>Autentificare</h2>
+    <form id="authForm">
+      <input id="email" type="email" placeholder="email" required autocomplete="username">
+      <div style="height:8px"></div>
+      <input id="password" type="password" placeholder="parolă (min. 8 caractere)" required minlength="8" autocomplete="current-password">
+      <div class="row">
+        <button type="submit">Intră în cont</button>
+        <button type="button" id="register" class="secondary">Creează cont</button>
+      </div>
+      <p id="authError" class="error"></p>
+    </form>
+  </section>
+
+  <section id="app" class="grid hidden">
+    <div class="card">
+      <h2>Documente</h2>
+      <input id="file" type="file" accept="application/pdf,.pdf">
+      <div class="row"><button id="upload">Încarcă PDF</button></div>
+      <p id="uploadError" class="error"></p>
+      <div id="docs"></div>
+      <p class="muted">Bifează documentele în care vrei să cauți (niciunul = toate).</p>
+    </div>
+    <div class="card">
+      <h2>Chat</h2>
+      <div id="messages"></div>
+      <form id="chatForm">
+        <textarea id="question" rows="2" placeholder="Pune o întrebare despre documentele tale…" required></textarea>
+        <div class="row"><button type="submit" id="send">Trimite</button><button type="button" id="clear" class="secondary">Conversație nouă</button></div>
+      </form>
+    </div>
+  </section>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let token = null, history = [], pollTimer = null;
+try { token = localStorage.getItem("token"); } catch (_) {}
+
+async function api(path, opts = {}) {
+  const headers = Object.assign({}, opts.headers || {});
+  if (token) headers.Authorization = "Bearer " + token;
+  const res = await fetch(path, Object.assign({}, opts, { headers }));
+  if (res.status === 401 && token) { logout(); throw new Error("Sesiune expirată"); }
+  if (!res.ok) {
+    let detail = res.statusText;
+    try { const j = await res.json(); detail = typeof j.detail === "string" ? j.detail : JSON.stringify(j.detail); } catch (_) {}
+    throw new Error(detail);
+  }
+  return res.status === 204 ? null : res;
+}
+
+async function login(email, password) {
+  const body = new URLSearchParams({ username: email, password });
+  const res = await api("/auth/token", { method: "POST", body });
+  token = (await res.json()).access_token;
+  try { localStorage.setItem("token", token); } catch (_) {}
+  await showApp();
+}
+
+function logout() {
+  token = null; history = [];
+  try { localStorage.removeItem("token"); } catch (_) {}
+  clearInterval(pollTimer);
+  $("app").classList.add("hidden"); $("auth").classList.remove("hidden");
+  $("logout").classList.add("hidden"); $("who").textContent = "";
+}
+
+async function showApp() {
+  const me = await (await api("/users/me")).json();
+  $("who").textContent = me.email;
+  $("auth").classList.add("hidden"); $("app").classList.remove("hidden"); $("logout").classList.remove("hidden");
+  await loadDocs();
+}
+
+const statusLabel = { pending: "în așteptare", processing: "se procesează", completed: "gata", failed: "eșuat" };
+
+async function loadDocs() {
+  const docs = await (await api("/documents")).json();
+  const checked = new Set([...document.querySelectorAll(".doc input:checked")].map(c => c.value));
+  const box = $("docs"); box.innerHTML = "";
+  if (!docs.length) box.innerHTML = '<p class="muted">Niciun document încă.</p>';
+  for (const d of docs) {
+    const el = document.createElement("div"); el.className = "doc";
+    const cb = document.createElement("input"); cb.type = "checkbox"; cb.value = d.id;
+    cb.checked = checked.has(d.id); cb.disabled = d.status !== "completed";
+    const name = document.createElement("div"); name.className = "name";
+    name.textContent = d.filename;
+    const meta = document.createElement("div"); meta.className = "muted";
+    meta.textContent = d.status === "completed" ? `${d.num_pages} pagini · ${d.num_chunks} fragmente` : (d.error_message || "");
+    name.appendChild(meta);
+    const badge = document.createElement("span"); badge.className = "badge " + d.status; badge.textContent = statusLabel[d.status] || d.status;
+    const del = document.createElement("button"); del.className = "secondary"; del.textContent = "✕"; del.title = "Șterge";
+    del.onclick = async () => { if (confirm("Ștergi " + d.filename + "?")) { await api("/documents/" + d.id, { method: "DELETE" }); loadDocs(); } };
+    el.append(cb, name, badge, del); box.appendChild(el);
+  }
+  clearInterval(pollTimer);
+  if (docs.some(d => d.status === "pending" || d.status === "processing")) pollTimer = setInterval(loadDocs, 2000);
+}
+
+function addMessage(role, text) {
+  const el = document.createElement("div"); el.className = "msg " + role;
+  const body = document.createElement("div"); body.textContent = text; el.appendChild(body);
+  $("messages").appendChild(el); $("messages").scrollTop = 1e9;
+  return { el, body };
+}
+
+function renderSources(el, sources) {
+  if (!sources.length) return;
+  const det = document.createElement("details");
+  const sum = document.createElement("summary"); sum.textContent = `Surse (${sources.length})`; det.appendChild(sum);
+  sources.forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "src";
+    d.textContent = `[${i + 1}] ${s.filename}${s.page_number ? ", pag. " + s.page_number : ""} (scor ${s.score})\n${s.text}`;
+    det.appendChild(d);
+  });
+  el.appendChild(det);
+}
+
+async function ask(question) {
+  addMessage("user", question);
+  const { el, body } = addMessage("assistant", "…");
+  const document_ids = [...document.querySelectorAll(".doc input:checked")].map(c => c.value);
+  $("send").disabled = true;
+  let answer = "", sources = [];
+  try {
+    const res = await api("/chat/stream", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ question, history, document_ids: document_ids.length ? document_ids : null }),
+    });
+    const reader = res.body.getReader(); const dec = new TextDecoder(); let buf = "";
+    while (true) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) !== -1) {
+        const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        const ev = (raw.match(/^event: (.*)$/m) || [])[1];
+        const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "null"])[1]);
+        if (ev === "sources") sources = data;
+        else if (ev === "token") { answer += data; body.textContent = answer; $("messages").scrollTop = 1e9; }
+      }
+    }
+    renderSources(el, sources);
+    history.push({ role: "user", content: question }, { role: "assistant", content: answer });
+    history = history.slice(-10);
+  } catch (e) { body.textContent = "Eroare: " + e.message; }
+  finally { $("send").disabled = false; }
+}
+
+$("authForm").onsubmit = async (e) => {
+  e.preventDefault(); $("authError").textContent = "";
+  try { await login($("email").value, $("password").value); } catch (err) { $("authError").textContent = err.message; }
+};
+$("register").onclick = async () => {
+  $("authError").textContent = "";
+  if (!$("authForm").reportValidity()) return;
+  try {
+    await api("/users/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: $("email").value, password: $("password").value }) });
+    await login($("email").value, $("password").value);
+  } catch (err) { $("authError").textContent = err.message; }
+};
+$("logout").onclick = logout;
+$("upload").onclick = async () => {
+  const f = $("file").files[0]; $("uploadError").textContent = "";
+  if (!f) { $("uploadError").textContent = "Alege un fișier PDF."; return; }
+  const fd = new FormData(); fd.append("file", f);
+  $("upload").disabled = true;
+  try { await api("/documents/upload", { method: "POST", body: fd }); $("file").value = ""; await loadDocs(); }
+  catch (err) { $("uploadError").textContent = err.message; }
+  finally { $("upload").disabled = false; }
+};
+$("chatForm").onsubmit = (e) => { e.preventDefault(); const q = $("question").value.trim(); if (q) { $("question").value = ""; ask(q); } };
+$("question").onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } };
+$("clear").onclick = () => { history = []; $("messages").innerHTML = ""; };
+
+if (token) showApp().catch(logout);
+</script>
+</body>
+</html>
