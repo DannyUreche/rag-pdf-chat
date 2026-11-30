@@ -1,74 +1,99 @@
-import os
-import pymupdf
-import asyncio
+"""Worker Celery: extrage textul din PDF, generează embeddings și le salvează în pgvector.
+
+Pornire:  celery -A app.celery_worker.celery_app worker --loglevel=info
+"""
+import logging
+from datetime import datetime, timezone
+
 from celery import Celery
-from sentence_transformers import SentenceTransformer
+from sqlalchemy import create_engine, delete
+from sqlalchemy.orm import Session, sessionmaker
 
-# Importuri pentru baza de date (AM ADĂUGAT 'engine' AICI)
-from app.database import async_session_maker, engine
-from app.models import DocumentChunk
+from app import config
+from app.chunking import chunk_pages, extract_pages
+from app.models import Document, DocumentChunk, DocumentStatus
 
-REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+logger = logging.getLogger(__name__)
 
-celery_app = Celery("pdf_worker", broker=REDIS_URL, backend=REDIS_URL)
-celery_app.conf.update(task_track_started=True, task_serializer='json', accept_content=['json'])
+celery_app = Celery("pdf_worker", broker=config.REDIS_URL, backend=config.REDIS_URL)
+celery_app.conf.update(
+    task_track_started=True,
+    task_serializer="json",
+    accept_content=["json"],
+    result_serializer="json",
+    worker_prefetch_multiplier=1,
+    task_acks_late=True,
+)
 
-print("Încărcare model AI pentru embeddings (384 dimensiuni)...")
-embedding_model = SentenceTransformer('all-MiniLM-L6-v2')
-print("Model AI încărcat cu succes!")
-
-
-def extract_text_and_chunk(file_path: str, chunk_size: int = 1000, overlap: int = 200) -> list[str]:
-    doc = pymupdf.open(file_path)
-    full_text = "".join([page.get_text("text") + "\n" for page in doc])
-
-    chunks = []
-    start = 0
-    text_length = len(full_text)
-
-    while start < text_length:
-        end = start + chunk_size
-        chunk = full_text[start:end].strip()
-        if chunk:
-            chunks.append(chunk)
-        start += (chunk_size - overlap)
-
-    return chunks
+# Workerul este sincron, deci folosim un engine sincron (psycopg2). Astfel evităm
+# problemele cu event loop-uri asyncio create/distruse la fiecare task.
+_sync_engine = None
+_SessionLocal: sessionmaker | None = None
 
 
-# Funcție asincronă izolată pentru a salva datele în PostgreSQL
-async def save_chunks_to_db(document_id: str, chunks: list[str], embeddings: list[list[float]]):
-    async with async_session_maker() as session:
-        for text, emb in zip(chunks, embeddings):
-            db_chunk = DocumentChunk(
-                document_id=document_id,
-                text_content=text,
-                embedding=emb
-            )
-            session.add(db_chunk)
-        await session.commit()
-
-    # FIX: Golim conexiunile pentru a permite rularea următoarelor task-uri
-    # dintr-un event loop nou, fără a genera eroarea 'NoneType' object has no attribute 'send'
-    await engine.dispose()
+def get_sync_session() -> Session:
+    global _sync_engine, _SessionLocal
+    if _SessionLocal is None:
+        _sync_engine = create_engine(config.SYNC_DATABASE_URL, pool_pre_ping=True)
+        _SessionLocal = sessionmaker(bind=_sync_engine, expire_on_commit=False)
+    return _SessionLocal()
 
 
-@celery_app.task(bind=True)
-def process_pdf_task(self, file_path: str, document_id: str):
-    print(f"Încep procesarea documentului {document_id}...")
+def _set_status(session: Session, doc: Document, status: DocumentStatus, **fields) -> None:
+    doc.status = status.value
+    doc.updated_at = datetime.now(timezone.utc)
+    for key, value in fields.items():
+        setattr(doc, key, value)
+    session.commit()
 
+
+def process_document(document_id: str, session: Session, embed_fn=None) -> dict:
+    """Logica de procesare, separată de Celery pentru a putea fi testată direct."""
+    if embed_fn is None:
+        from app.embeddings import embed_texts as embed_fn
+
+    doc = session.get(Document, document_id)
+    if doc is None:
+        return {"status": "failed", "document_id": document_id, "error": "Document inexistent"}
+
+    _set_status(session, doc, DocumentStatus.PROCESSING, error_message=None)
     try:
-        chunks = extract_text_and_chunk(file_path)
-        print(f"Am extras {len(chunks)} fragmente. Generez vectorii...")
+        pages = extract_pages(doc.file_path)
+        chunks = chunk_pages(pages, config.CHUNK_SIZE, config.CHUNK_OVERLAP)
+        if not chunks:
+            raise ValueError(
+                "Nu s-a putut extrage text din PDF (posibil document scanat, fără strat de text)."
+            )
+        logger.info("Documentul %s: %d pagini, %d fragmente", document_id, len(pages), len(chunks))
 
-        embeddings = embedding_model.encode(chunks)
-        print(f"Am generat {len(embeddings)} vectori. Salvez în baza de date...")
+        embeddings = embed_fn([c.text for c in chunks])
 
-        # Rulăm operațiunea asincronă de scriere în DB dintr-un mediu sincron (Celery)
-        asyncio.run(save_chunks_to_db(document_id, chunks, embeddings.tolist()))
-
-        print("[SUCCES] Toate fragmentele au fost salvate în PostgreSQL cu pgvector!")
+        # Re-procesare idempotentă: ștergem eventualele fragmente vechi
+        session.execute(delete(DocumentChunk).where(DocumentChunk.document_id == document_id))
+        session.add_all(
+            DocumentChunk(
+                document_id=document_id,
+                chunk_index=c.index,
+                page_number=c.page_number,
+                text_content=c.text,
+                embedding=emb,
+            )
+            for c, emb in zip(chunks, embeddings)
+        )
+        _set_status(
+            session, doc, DocumentStatus.COMPLETED, num_pages=len(pages), num_chunks=len(chunks)
+        )
         return {"status": "completed", "document_id": document_id, "chunks_saved": len(chunks)}
-    except Exception as e:
-        print(f"[EROARE] Procesare eșuată: {str(e)}")
-        return {"status": "failed", "document_id": document_id, "error": str(e)}
+    except Exception as exc:  # noqa: BLE001 - salvăm orice eroare pe document
+        session.rollback()
+        logger.exception("Procesare eșuată pentru %s", document_id)
+        doc = session.get(Document, document_id)
+        if doc is not None:
+            _set_status(session, doc, DocumentStatus.FAILED, error_message=str(exc)[:1000])
+        return {"status": "failed", "document_id": document_id, "error": str(exc)}
+
+
+@celery_app.task(bind=True, name="process_pdf")
+def process_pdf_task(self, document_id: str):
+    with get_sync_session() as session:
+        return process_document(document_id, session)
