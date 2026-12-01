@@ -10,9 +10,9 @@ def _src(i, page=1):
 def test_build_messages_includes_numbered_context():
     msgs = build_messages("What?", [_src(0), _src(1, 4)], [])
     assert len(msgs) == 1 and msgs[0]["role"] == "user"
-    assert "[1] (f.pdf, page 1, beginning of the document)" in msgs[0]["content"]
-    assert "[2] (f.pdf, page 4)" in msgs[0]["content"]
-    assert msgs[0]["content"].endswith("Question: What?")
+    assert "[1] (f.pdf, pagina 1, începutul documentului)" in msgs[0]["content"]
+    assert "[2] (f.pdf, pagina 4)" in msgs[0]["content"]
+    assert msgs[0]["content"].endswith("Întrebare: What?")
 
 
 def test_build_messages_drops_leading_assistant_turns():
@@ -61,7 +61,7 @@ async def test_ollama_streams_answer(monkeypatch):
     assert out == "Titlul este Caiet de practică [1]."
     assert seen["body"]["model"] == config.OLLAMA_MODEL
     assert seen["body"]["messages"][0]["role"] == "system"
-    assert "Question: Care e titlul?" in seen["body"]["messages"][-1]["content"]
+    assert "Întrebare: Care e titlul?" in seen["body"]["messages"][-1]["content"]
 
 
 @pytest.mark.anyio

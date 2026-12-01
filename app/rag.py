@@ -12,15 +12,16 @@ from app.schemas import ChatTurn, ChunkResult
 
 logger = logging.getLogger(__name__)
 
-SYSTEM_PROMPT = """You are an assistant that answers questions about the user's PDF documents.
+SYSTEM_PROMPT = """Ești un asistent care răspunde la întrebări despre documentele PDF ale utilizatorului.
 
-You receive excerpts retrieved from those documents, each labelled [n] with its file name and page.
-An excerpt marked "beginning of the document" is the start of the first page: use it for questions
-about the title, author, subject or purpose of the document.
-- Base your answer only on the excerpts. If they do not contain the answer, say so plainly instead of guessing.
-- Cite the excerpts you rely on with their labels, e.g. [1] or [2][3].
-- Answer in the same language as the question.
-- Keep the answer focused; use short lists only where they help."""
+Primești fragmente extrase din aceste documente, fiecare marcat cu [n], numele fișierului și pagina.
+- Fragmentul marcat „începutul documentului” este începutul primei pagini (coperta). Folosește-l pentru
+  întrebări despre titlu, autor, subiect sau scopul documentului. Pe o copertă, primele rânduri sunt de
+  obicei numele universității și al facultății; titlul este textul principal de după ele.
+- Răspunde doar pe baza fragmentelor. Dacă ele nu conțin răspunsul, spune clar asta în loc să ghicești.
+- Citează fragmentele pe care te bazezi cu eticheta lor, de exemplu [1] sau [2][3].
+- Răspunde în limba în care este pusă întrebarea (de obicei în română), corect gramatical.
+- Răspunde concis; folosește liste scurte doar când ajută."""
 
 
 async def retrieve(
@@ -75,8 +76,8 @@ async def retrieve(
 def build_context(sources: list[ChunkResult]) -> str:
     parts = []
     for i, src in enumerate(sources, start=1):
-        page = f", page {src.page_number}" if src.page_number else ""
-        start = ", beginning of the document" if src.chunk_index == 0 else ""
+        page = f", pagina {src.page_number}" if src.page_number else ""
+        start = ", începutul documentului" if src.chunk_index == 0 else ""
         parts.append(f"[{i}] ({src.filename}{page}{start})\n{src.text}")
     return "\n\n".join(parts)
 
@@ -86,11 +87,11 @@ def build_messages(question: str, sources: list[ChunkResult], history: list[Chat
     # API-ul cere ca primul mesaj să fie de la utilizator
     while messages and messages[0]["role"] != "user":
         messages.pop(0)
-    context = build_context(sources) if sources else "(no relevant excerpts were found)"
+    context = build_context(sources) if sources else "(nu au fost găsite fragmente relevante)"
     messages.append(
         {
             "role": "user",
-            "content": f"<excerpts>\n{context}\n</excerpts>\n\nQuestion: {question}",
+            "content": f"<fragmente>\n{context}\n</fragmente>\n\nÎntrebare: {question}",
         }
     )
     return messages
