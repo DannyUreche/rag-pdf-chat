@@ -38,6 +38,7 @@ services:
 
   api:
     build: .
+    image: rag-pdf-chat:latest
     container_name: rag_api
     restart: unless-stopped
     environment: *app-env
@@ -50,7 +51,9 @@ services:
       redis: { condition: service_healthy }
 
   worker:
-    build: .
+    # Folosește aceeași imagine ca api (construită o singură dată)
+    image: rag-pdf-chat:latest
+    pull_policy: never
     container_name: rag_worker
     restart: unless-stopped
     command: celery -A app.celery_worker.celery_app worker --loglevel=info --concurrency=2
@@ -60,6 +63,7 @@ services:
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
+      api: { condition: service_started }
 
 volumes:
   postgres_data:
