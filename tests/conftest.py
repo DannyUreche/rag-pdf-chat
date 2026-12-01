@@ -7,3 +7,4 @@ os.environ.setdefault(
 os.environ.setdefault("AUTO_INIT_DB", "false")
 os.environ.pop("ANTHROPIC_API_KEY", None)
 os.environ.pop("ANTHROPIC_AUTH_TOKEN", None)
+os.environ.setdefault("LLM_PROVIDER", "anthropic")

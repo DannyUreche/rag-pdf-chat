@@ -25,7 +25,7 @@ PyJWT==2.15.1
 
 # LLM
 anthropic==2.14.0
+httpx==0.29.0  # client pentru Ollama
 
 # Tests
 pytest==9.2.0
-httpx==0.29.0

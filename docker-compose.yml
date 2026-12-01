@@ -3,6 +3,10 @@ x-app-env: &app-env
   REDIS_URL: redis://redis:6379/0
   UPLOAD_DIR: /data/uploads
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-a-long-random-secret}
+  # ollama = model local gratuit (implicit); anthropic = Claude (necesită ANTHROPIC_API_KEY)
+  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+  OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
   LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
   LLM_EFFORT: ${LLM_EFFORT:-medium}
@@ -44,6 +48,8 @@ services:
     environment: *app-env
     ports:
       - "8000:8000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - uploads:/data/uploads
     depends_on:

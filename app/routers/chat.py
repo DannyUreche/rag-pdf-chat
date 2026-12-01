@@ -6,7 +6,6 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import rag
-from app.config import LLM_MODEL
 from app.database import get_db
 from app.embeddings import embed_query
 from app.models import User
@@ -41,7 +40,7 @@ async def chat(
     sources = await _retrieve(db, current_user, req.question, req.top_k, req.document_ids)
     answer = await rag.answer(req.question, sources, req.history)
     return ChatResponse(
-        answer=answer, sources=sources, model=LLM_MODEL if rag.llm_configured() else None
+        answer=answer, sources=sources, model=rag.model_name()
     )
 
 

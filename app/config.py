@@ -31,6 +31,16 @@ CHUNK_OVERLAP = _int("CHUNK_OVERLAP", 200)
 
 # Retrieval / LLM
 TOP_K = _int("TOP_K", 5)
+# Furnizorul LLM: "ollama" (local, gratuit) sau "anthropic" (Claude, necesită cheie API).
+# Implicit: anthropic dacă există ANTHROPIC_API_KEY, altfel ollama.
+LLM_PROVIDER = (
+    os.getenv("LLM_PROVIDER") or ("anthropic" if os.getenv("ANTHROPIC_API_KEY") else "ollama")
+).lower()
 LLM_MODEL = os.getenv("LLM_MODEL", "claude-opus-5-5")
 LLM_EFFORT = os.getenv("LLM_EFFORT", "medium")  # low | medium | high | xhigh | max
 LLM_MAX_TOKENS = _int("LLM_MAX_TOKENS", 16000)
+
+# Ollama (model local)
+OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
+OLLAMA_NUM_CTX = _int("OLLAMA_NUM_CTX", 8192)

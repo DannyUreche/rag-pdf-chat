@@ -78,9 +78,18 @@ def build_messages(question: str, sources: list[ChunkResult], history: list[Chat
 
 
 def llm_configured() -> bool:
+    if config.LLM_PROVIDER == "ollama":
+        return True
     return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
 
 
+def model_name() -> str | None:
+    if not llm_configured():
+        return None
+    return config.OLLAMA_MODEL if config.LLM_PROVIDER == "ollama" else config.LLM_MODEL
+
+
+# ---------------------------------------------------------------- Anthropic (Claude)
 _client = None
 
 
@@ -106,6 +115,87 @@ def _request_kwargs(messages: list[dict]) -> dict:
     }
 
 
+async def _stream_anthropic(messages: list[dict]) -> AsyncIterator[str]:
+    import anthropic
+
+    try:
+        async with get_client().beta.messages.stream(**_request_kwargs(messages)) as stream:
+            async for text in stream.text_stream:
+                yield text
+            final = await stream.get_final_message()
+        if final.stop_reason == "refusal":
+            yield f"\n\n{REFUSAL_MSG}"
+        elif final.stop_reason == "max_tokens":
+            yield "\n\n[răspuns trunchiat]"
+    except anthropic.AuthenticationError:
+        logger.exception("Cheie API invalidă")
+        yield "\n\n[Eroare: cheia API Anthropic este invalidă.]"
+    except anthropic.RateLimitError:
+        yield "\n\n[Eroare: limita de cereri a fost atinsă, încearcă din nou în curând.]"
+    except anthropic.APIStatusError as exc:
+        logger.exception("Eroare API Anthropic")
+        yield f"\n\n[Eroare API ({exc.status_code}).]"
+    except anthropic.APIConnectionError:
+        logger.exception("Eroare de conexiune Anthropic")
+        yield "\n\n[Eroare: nu s-a putut contacta serviciul LLM.]"
+
+
+# ---------------------------------------------------------------- Ollama (local, gratuit)
+OLLAMA_UNREACHABLE_MSG = (
+    "[Nu mă pot conecta la Ollama la {url}. Verifică că Ollama este instalat și pornit "
+    "și că ai descărcat modelul cu: ollama pull {model}]"
+)
+
+
+def _ollama_http_client():
+    import httpx
+
+    return httpx.AsyncClient(base_url=config.OLLAMA_BASE_URL, timeout=httpx.Timeout(300.0, connect=5.0))
+
+
+async def _stream_ollama(messages: list[dict]) -> AsyncIterator[str]:
+    import json
+
+    import httpx
+
+    payload = {
+        "model": config.OLLAMA_MODEL,
+        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *messages],
+        "stream": True,
+        "options": {"num_ctx": config.OLLAMA_NUM_CTX, "temperature": 0.2},
+    }
+    try:
+        async with _ollama_http_client() as client:
+            async with client.stream("POST", "/api/chat", json=payload) as resp:
+                if resp.status_code == 404:
+                    yield (
+                        f"[Modelul {config.OLLAMA_MODEL} nu este descărcat. "
+                        f"Rulează: ollama pull {config.OLLAMA_MODEL}]"
+                    )
+                    return
+                if resp.status_code >= 400:
+                    body = (await resp.aread()).decode(errors="replace")[:300]
+                    yield f"[Eroare Ollama ({resp.status_code}): {body}]"
+                    return
+                async for line in resp.aiter_lines():
+                    if not line.strip():
+                        continue
+                    data = json.loads(line)
+                    if data.get("error"):
+                        yield f"[Eroare Ollama: {data['error']}]"
+                        return
+                    text = (data.get("message") or {}).get("content")
+                    if text:
+                        yield text
+                    if data.get("done"):
+                        return
+    except httpx.ConnectError:
+        logger.exception("Ollama indisponibil")
+        yield OLLAMA_UNREACHABLE_MSG.format(url=config.OLLAMA_BASE_URL, model=config.OLLAMA_MODEL)
+    except httpx.TimeoutException:
+        yield "[Eroare: Ollama a răspuns prea greu (timeout).]"
+
+
 NOT_CONFIGURED_MSG = (
     "LLM-ul nu este configurat (lipsește ANTHROPIC_API_KEY). "
     "Mai jos sunt fragmentele cele mai relevante găsite în documente."
@@ -125,30 +215,10 @@ async def stream_answer(
         yield NOT_CONFIGURED_MSG
         return
 
-    import anthropic
-
-    try:
-        async with get_client().beta.messages.stream(
-            **_request_kwargs(build_messages(question, sources, history))
-        ) as stream:
-            async for text in stream.text_stream:
-                yield text
-            final = await stream.get_final_message()
-        if final.stop_reason == "refusal":
-            yield f"\n\n{REFUSAL_MSG}"
-        elif final.stop_reason == "max_tokens":
-            yield "\n\n[răspuns trunchiat]"
-    except anthropic.AuthenticationError:
-        logger.exception("Cheie API invalidă")
-        yield "\n\n[Eroare: cheia API Anthropic este invalidă.]"
-    except anthropic.RateLimitError:
-        yield "\n\n[Eroare: limita de cereri a fost atinsă, încearcă din nou în curând.]"
-    except anthropic.APIStatusError as exc:
-        logger.exception("Eroare API Anthropic")
-        yield f"\n\n[Eroare API ({exc.status_code}).]"
-    except anthropic.APIConnectionError:
-        logger.exception("Eroare de conexiune Anthropic")
-        yield "\n\n[Eroare: nu s-a putut contacta serviciul LLM.]"
+    messages = build_messages(question, sources, history)
+    generator = _stream_ollama if config.LLM_PROVIDER == "ollama" else _stream_anthropic
+    async for text in generator(messages):
+        yield text
 
 
 async def answer(question: str, sources: list[ChunkResult], history: list[ChatTurn]) -> str:
