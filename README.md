@@ -16,7 +16,7 @@ Browser (static UI at /)  ──►  FastAPI (async)  ──►  PostgreSQL + pg
 ```
 
 * **Async REST API** – FastAPI; uploads return `202 Accepted` immediately.
-* **Background ingestion** – Celery workers (Redis broker) extract text per page with PyMuPDF, split it into overlapping chunks that keep their page number, embed them with `all-MiniLM-L6-v2` (384-d, runs locally) and store them in pgvector. Document status moves `pending → processing → completed | failed`.
+* **Background ingestion** – Celery workers (Redis broker) extract text per page with PyMuPDF, split it into overlapping chunks that keep their page number, embed them with the multilingual `paraphrase-multilingual-MiniLM-L12-v2` (384-d, runs locally; documents are re-embedded automatically when the model changes) and store them in pgvector. Document status moves `pending → processing → completed | failed`.
 * **Vector search** – cosine distance in PostgreSQL with an **HNSW** index; results are always scoped to the authenticated user's documents.
 * **Chat** – top-k chunks are passed to the LLM (a free local model via Ollama, or Claude) as numbered excerpts; the answer cites them (`[1]`, `[2]`) and is streamed token by token with Server-Sent Events. Works without an API key too (returns the retrieved excerpts).
 * **Auth** – registration + OAuth2 password flow with JWT bearer tokens, bcrypt password hashing.

@@ -10,7 +10,7 @@ def _src(i, page=1):
 def test_build_messages_includes_numbered_context():
     msgs = build_messages("What?", [_src(0), _src(1, 4)], [])
     assert len(msgs) == 1 and msgs[0]["role"] == "user"
-    assert "[1] (f.pdf, page 1)" in msgs[0]["content"]
+    assert "[1] (f.pdf, page 1, beginning of the document)" in msgs[0]["content"]
     assert "[2] (f.pdf, page 4)" in msgs[0]["content"]
     assert msgs[0]["content"].endswith("Question: What?")
 

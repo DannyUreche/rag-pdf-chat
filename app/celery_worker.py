@@ -81,7 +81,8 @@ def process_document(document_id: str, session: Session, embed_fn=None) -> dict:
             for c, emb in zip(chunks, embeddings)
         )
         _set_status(
-            session, doc, DocumentStatus.COMPLETED, num_pages=len(pages), num_chunks=len(chunks)
+            session, doc, DocumentStatus.COMPLETED, num_pages=len(pages), num_chunks=len(chunks),
+            embedding_model=config.EMBEDDING_MODEL,
         )
         return {"status": "completed", "document_id": document_id, "chunks_saved": len(chunks)}
     except Exception as exc:  # noqa: BLE001 - salvăm orice eroare pe document

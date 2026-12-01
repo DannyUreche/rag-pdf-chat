@@ -138,6 +138,22 @@ async def test_full_flow(tmp_path, monkeypatch):
         assert "ANTHROPIC_API_KEY" in body["answer"]
         assert body["sources"][0]["page_number"] == 1
 
+        # Chat-ul include și începutul documentului (pentru întrebări despre titlu)
+        r = await c.post("/chat", headers=h, json={"question": "Capitala Frantei Paris", "top_k": 1})
+        src = r.json()["sources"]
+        assert [(x["page_number"], x["chunk_index"]) for x in src] == [(1, 0), (2, 1)]
+
+        # Documentele vectorizate cu alt model sunt reprocesate la pornire
+        from app.main import reprocess_outdated_documents
+        async with engine.begin() as conn:
+            await conn.execute(text("UPDATE documents SET embedding_model = 'old-model' WHERE id = :i"), {"i": doc_id})
+        await reprocess_outdated_documents()
+        d = (await c.get(f"/documents/{doc_id}", headers=h)).json()
+        assert d["status"] == "completed"
+        async with engine.connect() as conn:
+            m = (await conn.execute(text("SELECT embedding_model FROM documents WHERE id = :i"), {"i": doc_id})).scalar()
+        assert m == config.EMBEDDING_MODEL
+
         # Streaming SSE
         async with c.stream("POST", "/chat/stream", headers=h, json={"question": "pisicile"}) as s:
             raw = "".join([chunk async for chunk in s.aiter_text()])

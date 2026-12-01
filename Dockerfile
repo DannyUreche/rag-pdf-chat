@@ -14,7 +14,9 @@ COPY requirements.txt .
 RUN pip install -r requirements.txt
 
 # Descărcăm modelul de embeddings în imagine, ca să nu fie descărcat la fiecare pornire
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('all-MiniLM-L6-v2')"
+ARG EMBEDDING_MODEL=paraphrase-multilingual-MiniLM-L12-v2
+ENV EMBEDDING_MODEL=${EMBEDDING_MODEL}
+RUN python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ['EMBEDDING_MODEL'])"
 
 COPY app ./app
 

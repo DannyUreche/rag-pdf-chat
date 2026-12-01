@@ -15,10 +15,12 @@ from app.security import get_current_user
 router = APIRouter(tags=["Search & Chat"])
 
 
-async def _retrieve(db: AsyncSession, user: User, query: str, top_k: int, doc_ids) -> list[ChunkResult]:
+async def _retrieve(
+    db: AsyncSession, user: User, query: str, top_k: int, doc_ids, include_intro: bool = False
+) -> list[ChunkResult]:
     # Calculul embedding-ului e CPU-bound: îl rulăm în threadpool ca să nu blocăm event loop-ul.
     vector = await run_in_threadpool(embed_query, query)
-    return await rag.retrieve(db, user.id, vector, top_k, doc_ids)
+    return await rag.retrieve(db, user.id, vector, top_k, doc_ids, include_intro)
 
 
 @router.post("/search", response_model=SearchResponse)
@@ -37,7 +39,9 @@ async def chat(
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
-    sources = await _retrieve(db, current_user, req.question, req.top_k, req.document_ids)
+    sources = await _retrieve(
+        db, current_user, req.question, req.top_k, req.document_ids, include_intro=True
+    )
     answer = await rag.answer(req.question, sources, req.history)
     return ChatResponse(
         answer=answer, sources=sources, model=rag.model_name()
@@ -51,7 +55,9 @@ async def chat_stream(
     current_user: User = Depends(get_current_user),
 ):
     """Server-Sent Events: întâi evenimentul `sources`, apoi `token`-uri, la final `done`."""
-    sources = await _retrieve(db, current_user, req.question, req.top_k, req.document_ids)
+    sources = await _retrieve(
+        db, current_user, req.question, req.top_k, req.document_ids, include_intro=True
+    )
 
     def sse(event: str, data) -> str:
         return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"

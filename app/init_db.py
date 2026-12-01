@@ -14,6 +14,7 @@ SCHEMA_UPGRADES = [
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS num_pages INTEGER",
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS num_chunks INTEGER",
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS task_id VARCHAR",
+    "ALTER TABLE documents ADD COLUMN IF NOT EXISTS embedding_model VARCHAR",
     "ALTER TABLE documents ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT now()",
     "ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS page_number INTEGER",
     "CREATE INDEX IF NOT EXISTS ix_documents_owner_id ON documents (owner_id)",

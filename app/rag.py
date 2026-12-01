@@ -15,6 +15,8 @@ logger = logging.getLogger(__name__)
 SYSTEM_PROMPT = """You are an assistant that answers questions about the user's PDF documents.
 
 You receive excerpts retrieved from those documents, each labelled [n] with its file name and page.
+An excerpt marked "beginning of the document" is the start of the first page: use it for questions
+about the title, author, subject or purpose of the document.
 - Base your answer only on the excerpts. If they do not contain the answer, say so plainly instead of guessing.
 - Cite the excerpts you rely on with their labels, e.g. [1] or [2][3].
 - Answer in the same language as the question.
@@ -27,7 +29,10 @@ async def retrieve(
     query_embedding: list[float],
     top_k: int = 5,
     document_ids: list[str] | None = None,
+    include_intro: bool = False,
 ) -> list[ChunkResult]:
+    """Caută fragmentele cele mai apropiate de întrebare. Cu include_intro=True adaugă la
+    început și primul fragment al fiecărui document găsit (titlu, autor, subiect)."""
     distance = DocumentChunk.embedding.cosine_distance(query_embedding).label("distance")
     stmt = (
         select(DocumentChunk, Document.filename, distance)
@@ -40,6 +45,19 @@ async def retrieve(
         stmt = stmt.where(Document.id.in_(document_ids))
 
     rows = (await session.execute(stmt)).all()
+
+    if include_intro and rows:
+        found_ids = {chunk.id for chunk, _, _ in rows}
+        doc_ids = list(dict.fromkeys(chunk.document_id for chunk, _, _ in rows))
+        intro_stmt = (
+            select(DocumentChunk, Document.filename, distance)
+            .join(Document, Document.id == DocumentChunk.document_id)
+            .where(DocumentChunk.document_id.in_(doc_ids), DocumentChunk.chunk_index == 0)
+        )
+        intro_rows = [r for r in (await session.execute(intro_stmt)).all() if r[0].id not in found_ids]
+        intro_rows.sort(key=lambda r: doc_ids.index(r[0].document_id))
+        rows = intro_rows + list(rows)
+
     return [
         ChunkResult(
             chunk_id=chunk.id,
@@ -58,7 +76,8 @@ def build_context(sources: list[ChunkResult]) -> str:
     parts = []
     for i, src in enumerate(sources, start=1):
         page = f", page {src.page_number}" if src.page_number else ""
-        parts.append(f"[{i}] ({src.filename}{page})\n{src.text}")
+        start = ", beginning of the document" if src.chunk_index == 0 else ""
+        parts.append(f"[{i}] ({src.filename}{page}{start})\n{src.text}")
     return "\n\n".join(parts)
 
 

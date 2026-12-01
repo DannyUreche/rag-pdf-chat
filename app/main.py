@@ -1,22 +1,56 @@
+import logging
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
-from sqlalchemy import text
+from sqlalchemy import or_, select, text
 
-from app.database import engine
+from app import config
+from app.database import async_session_maker, engine
+from app.models import Document, DocumentStatus
 from app.init_db import init_models
 from app.routers import auth, chat, documents, users
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
+logger = logging.getLogger(__name__)
+
+
+async def reprocess_outdated_documents() -> None:
+    """Documentele vectorizate cu alt model de embeddings nu pot fi comparate cu întrebările
+    vectorizate cu modelul curent, așa că le trimitem din nou la procesare."""
+    from app.celery_worker import process_pdf_task
+
+    try:
+        async with async_session_maker() as db:
+            docs = (
+                await db.execute(
+                    select(Document).where(
+                        Document.status == DocumentStatus.COMPLETED.value,
+                        or_(
+                            Document.embedding_model.is_(None),
+                            Document.embedding_model != config.EMBEDDING_MODEL,
+                        ),
+                    )
+                )
+            ).scalars().all()
+            for doc in docs:
+                doc.status = DocumentStatus.PENDING.value
+                await db.commit()
+                doc.task_id = process_pdf_task.delay(doc.id).id
+                await db.commit()
+            if docs:
+                logger.warning("Reprocesez %d documente cu modelul %s", len(docs), config.EMBEDDING_MODEL)
+    except Exception:  # noqa: BLE001 - pornirea API-ului nu trebuie să eșueze din cauza asta
+        logger.exception("Nu am putut programa reprocesarea documentelor")
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     if os.getenv("AUTO_INIT_DB", "true").lower() == "true":
         await init_models()
+        await reprocess_outdated_documents()
     yield
     await engine.dispose()
 

@@ -52,6 +52,8 @@ class Document(Base):
     num_pages: Mapped[int | None] = mapped_column(Integer, nullable=True)
     num_chunks: Mapped[int | None] = mapped_column(Integer, nullable=True)
     task_id: Mapped[str | None] = mapped_column(String, nullable=True)
+    # Modelul cu care au fost calculate embeddings; la schimbarea modelului documentul e reprocesat.
+    embedding_model: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, onupdate=_now)
 
@@ -71,7 +73,7 @@ class DocumentChunk(Base):
     chunk_index: Mapped[int] = mapped_column(Integer, nullable=False)
     page_number: Mapped[int | None] = mapped_column(Integer, nullable=True)
     text_content: Mapped[str] = mapped_column(Text, nullable=False)
-    # 384 dimensiuni pentru modelul local all-MiniLM-L6-v2
+    # 384 dimensiuni (paraphrase-multilingual-MiniLM-L12-v2, rulat local)
     embedding = mapped_column(Vector(EMBEDDING_DIM), nullable=False)
 
     document: Mapped["Document"] = relationship("Document", back_populates="chunks")
