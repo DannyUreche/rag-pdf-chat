@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFil
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import config
-from app.celery_worker import process_pdf_task
+from app.celery_worker import enqueue_processing
 from app.database import get_db
 from app.models import Document, DocumentStatus, User
 from app.repository import DocumentRepository
@@ -69,14 +69,13 @@ async def upload_document(
     await db.commit()
 
     # Trimitem procesarea către Celery (după commit, ca workerul să găsească documentul)
-    task = process_pdf_task.delay(doc_id)
-    db_doc.task_id = task.id
+    db_doc.task_id = enqueue_processing(doc_id)
     await db.commit()
 
     return UploadResponse(
         document_id=doc_id,
         filename=file.filename,
-        task_id=task.id,
+        task_id=db_doc.task_id,
         status=db_doc.status,
         message="Fișier salvat. Procesarea și vectorizarea au început în fundal.",
     )
@@ -110,7 +109,7 @@ async def reprocess_document(
     doc.status = DocumentStatus.PENDING.value
     doc.error_message = None
     await db.commit()
-    doc.task_id = process_pdf_task.delay(doc.id).id
+    doc.task_id = enqueue_processing(doc.id)
     await db.commit()
     await db.refresh(doc)
     return doc

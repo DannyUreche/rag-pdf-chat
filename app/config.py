@@ -6,13 +6,34 @@ def _int(name: str, default: int) -> int:
     return int(os.getenv(name, default))
 
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL", "postgresql+asyncpg://rag_user:rag_password@localhost:5432/rag_db"
+def _database_urls(raw: str) -> tuple[str, str]:
+    """Acceptă și URL-uri copiate direct din Neon/Supabase (postgresql://…?sslmode=require)
+    și întoarce varianta pentru asyncpg (FastAPI) și pe cea pentru psycopg2 (procesare PDF)."""
+    from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+    parts = urlsplit(raw)
+    scheme = parts.scheme.split("+")[0].replace("postgres", "postgresql").replace("postgresqlql", "postgresql")
+    query = dict(parse_qsl(parts.query))
+    query.pop("channel_binding", None)  # nesuportat de asyncpg
+    ssl = query.pop("sslmode", None) or query.pop("ssl", None)
+    async_q, sync_q = dict(query), dict(query)
+    if ssl:
+        async_q["ssl"] = ssl
+        sync_q["sslmode"] = ssl
+    build = lambda driver, q: urlunsplit(  # noqa: E731
+        (f"{scheme}+{driver}", parts.netloc, parts.path, urlencode(q), "")
+    )
+    return build("asyncpg", async_q), build("psycopg2", sync_q)
+
+
+DATABASE_URL, _SYNC_URL = _database_urls(
+    os.getenv("DATABASE_URL", "postgresql+asyncpg://rag_user:rag_password@localhost:5432/rag_db")
 )
-# Workerul Celery folosește un driver sincron (psycopg2) – derivăm URL-ul automat.
-SYNC_DATABASE_URL = os.getenv(
-    "SYNC_DATABASE_URL", DATABASE_URL.replace("+asyncpg", "+psycopg2")
-)
+# Procesarea PDF-urilor folosește un driver sincron (psycopg2) – derivăm URL-ul automat.
+SYNC_DATABASE_URL = os.getenv("SYNC_DATABASE_URL") or _SYNC_URL
+# true = PDF-urile se procesează în procesul API-ului (fără Redis/Celery), pentru găzduire
+# într-un singur container (Hugging Face Spaces, Render).
+INLINE_PROCESSING = os.getenv("INLINE_PROCESSING", "false").lower() == "true"
 REDIS_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
 
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", "uploaded_files")
@@ -31,7 +52,9 @@ EMBEDDING_DIM = 384
 CHUNK_SIZE = _int("CHUNK_SIZE", 800)
 CHUNK_OVERLAP = _int("CHUNK_OVERLAP", 150)
 # "torch" (implicit) sau "onnx" (de ~2-3x mai rapid pe CPU; necesită: pip install "optimum[onnxruntime]").
+# "lite" = același model cuantizat int8, doar onnxruntime (fără PyTorch, ~250 MB RAM), din EMBEDDING_LITE_DIR.
 EMBEDDING_BACKEND = os.getenv("EMBEDDING_BACKEND", "torch").lower()
+EMBEDDING_LITE_DIR = os.getenv("EMBEDDING_LITE_DIR", "/opt/embedding-model")
 # Încarcă modelele (embeddings + Ollama) la pornire, ca prima întrebare să nu aștepte.
 WARMUP_ON_STARTUP = os.getenv("WARMUP_ON_STARTUP", "true").lower() == "true"
 

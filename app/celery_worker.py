@@ -112,6 +112,28 @@ def process_document(document_id: str, session: Session, embed_fn=None) -> dict:
         return {"status": "failed", "document_id": document_id, "error": str(exc)}
 
 
+_inline_executor = None
+
+
+def _process_inline(document_id: str) -> None:
+    with get_sync_session() as session:
+        process_document(document_id, session)
+
+
+def enqueue_processing(document_id: str) -> str:
+    """Pornește procesarea în fundal: prin Celery sau, cu INLINE_PROCESSING=true,
+    într-un fir de execuție din procesul API-ului (un PDF pe rând)."""
+    global _inline_executor
+    if config.INLINE_PROCESSING:
+        from concurrent.futures import ThreadPoolExecutor
+
+        if _inline_executor is None:
+            _inline_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pdf")
+        _inline_executor.submit(_process_inline, document_id)
+        return f"inline-{document_id}"
+    return process_pdf_task.delay(document_id).id
+
+
 @celery_app.task(bind=True, name="process_pdf")
 def process_pdf_task(self, document_id: str):
     with get_sync_session() as session:

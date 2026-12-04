@@ -22,7 +22,7 @@ logger = logging.getLogger(__name__)
 async def reprocess_outdated_documents() -> None:
     """Documentele vectorizate cu alt model de embeddings nu pot fi comparate cu întrebările
     vectorizate cu modelul curent, așa că le trimitem din nou la procesare."""
-    from app.celery_worker import process_pdf_task
+    from app.celery_worker import enqueue_processing
 
     try:
         async with async_session_maker() as db:
@@ -40,7 +40,7 @@ async def reprocess_outdated_documents() -> None:
             for doc in docs:
                 doc.status = DocumentStatus.PENDING.value
                 await db.commit()
-                doc.task_id = process_pdf_task.delay(doc.id).id
+                doc.task_id = enqueue_processing(doc.id)
                 await db.commit()
             if docs:
                 logger.warning("Reprocesez %d documente cu modelul %s", len(docs), config.EMBEDDING_MODEL)
