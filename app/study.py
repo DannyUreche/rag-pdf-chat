@@ -20,7 +20,8 @@ Each excerpt is labelled [n] with its file name and page. Using ONLY facts state
 - write flashcards: a short question on the front and a concise answer (1-2 sentences) on the back;
 - write multiple-choice quiz questions with exactly 4 options, one of them correct, and plausible
   wrong options; add a one-sentence explanation of why the answer is correct.
-Cover different excerpts instead of repeating the same fact. Write in the language of the excerpts.
+Cover different excerpts instead of repeating the same fact. Write every question, answer, option
+and explanation in the language of the excerpts (usually Romanian, even when diacritics are missing).
 Reply with a single JSON object and nothing else, in this exact shape:
 {"flashcards": [{"question": "...", "answer": "...", "source": 1}],
  "quiz": [{"question": "...", "options": ["...", "...", "...", "..."], "answer": 0,
@@ -79,7 +80,8 @@ def build_study_prompt(
         parts.append(f"[{i}] ({filename}{page})\n{chunk.text_content[:MAX_EXCERPT_CHARS]}")
     request = (
         f"<excerpts>\n{chr(10).join(parts)}\n</excerpts>\n\n"
-        f"Create {num_cards} flashcards and {num_questions} quiz questions."
+        f"Create {num_cards} flashcards and {num_questions} quiz questions, "
+        "in the same language as the excerpts."
     )
     return [{"role": "user", "content": request}]
 
