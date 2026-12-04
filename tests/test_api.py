@@ -1,6 +1,7 @@
 """Test de integrare end-to-end: necesită PostgreSQL cu pgvector (vezi DATABASE_URL din conftest).
 Modelul de embeddings și Celery sunt înlocuite cu variante deterministe/sincrone."""
 import hashlib
+import json
 import math
 import re
 
@@ -158,6 +159,28 @@ async def test_full_flow(tmp_path, monkeypatch):
         async with c.stream("POST", "/chat/stream", headers=h, json={"question": "pisicile"}) as s:
             raw = "".join([chunk async for chunk in s.aiter_text()])
         assert raw.startswith("event: sources") and "event: done" in raw
+
+        # Mod studiu: fără LLM configurat -> mesaj clar
+        r = await c.post("/study/generate", headers=h, json={})
+        assert r.status_code == 422 and "configurat" in r.json()["detail"]
+
+        # Mod studiu cu un LLM simulat: flashcard-urile primesc sursa (fișier + pagină)
+        from app import study as study_module
+
+        async def fake_complete(messages, system, json_mode=False):
+            assert "[1] (cunostinte.pdf, page 1)" in messages[0]["content"]
+            return json.dumps({
+                "flashcards": [{"question": "Ce fac pisicile?", "answer": "Dorm și torc.", "source": 1}],
+                "quiz": [{"question": "Capitala Franței?", "options": ["Lyon", "Paris"], "answer": 1, "source": 2}],
+            })
+
+        monkeypatch.setattr(study_module.rag, "llm_configured", lambda: True)
+        monkeypatch.setattr(study_module.rag, "complete", fake_complete)
+        r = await c.post("/study/generate", headers=h, json={"document_ids": [doc_id]})
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["flashcards"][0]["source"]["page_number"] == 1
+        assert body["quiz"][0]["source"]["page_number"] == 2 and body["quiz"][0]["answer"] == 1
 
         # Izolare între utilizatori
         await c.post("/users/", json={"email": "bob@example.com", "password": "parola1234"})

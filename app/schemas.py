@@ -85,3 +85,36 @@ class ChatResponse(BaseModel):
     answer: str
     sources: list[ChunkResult]
     model: str | None = None
+
+
+# --- Mod studiu ---
+class StudyRequest(BaseModel):
+    document_ids: list[str] | None = None
+    num_cards: int = Field(default=8, ge=3, le=15)
+    num_questions: int = Field(default=5, ge=2, le=10)
+
+
+class StudySource(BaseModel):
+    document_id: str
+    filename: str
+    page_number: int | None
+
+
+class Flashcard(BaseModel):
+    question: str
+    answer: str
+    source: StudySource | None = None
+
+
+class QuizQuestion(BaseModel):
+    question: str
+    options: list[str]
+    answer: int  # indexul variantei corecte
+    explanation: str = ""
+    source: StudySource | None = None
+
+
+class StudyResponse(BaseModel):
+    flashcards: list[Flashcard]
+    quiz: list[QuizQuestion]
+    model: str | None = None
