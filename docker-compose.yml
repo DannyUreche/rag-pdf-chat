@@ -3,13 +3,21 @@ x-app-env: &app-env
   REDIS_URL: redis://redis:6379/0
   UPLOAD_DIR: /data/uploads
   JWT_SECRET_KEY: ${JWT_SECRET_KEY:-change-me-in-production-use-a-long-random-secret}
-  # ollama = model local gratuit (implicit); anthropic = Claude (necesită ANTHROPIC_API_KEY)
-  LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+  # groq (rapid, nivel gratuit) | openai (orice API compatibil) | anthropic (Claude) | ollama (local).
+  # Gol = se alege automat după cheia setată (GROQ_API_KEY, apoi ANTHROPIC_API_KEY, altfel ollama).
+  LLM_PROVIDER: ${LLM_PROVIDER:-}
+  GROQ_API_KEY: ${GROQ_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  OPENAI_BASE_URL: ${OPENAI_BASE_URL:-}
+  OPENAI_MODEL: ${OPENAI_MODEL:-}
   OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
   OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:3b}
+  OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-30m}
   ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
-  LLM_MODEL: ${LLM_MODEL:-claude-opus-5-5}
-  LLM_EFFORT: ${LLM_EFFORT:-medium}
+  LLM_MODEL: ${LLM_MODEL:-claude-haiku-5-5}
+  LLM_EFFORT: ${LLM_EFFORT:-low}
+  EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-torch}
+  WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
 
 services:
   db:
@@ -62,7 +70,7 @@ services:
     pull_policy: never
     container_name: rag_worker
     restart: unless-stopped
-    command: celery -A app.celery_worker.celery_app worker --loglevel=info --concurrency=2
+    command: celery -A app.celery_worker.celery_app worker --loglevel=info --concurrency=${WORKER_CONCURRENCY:-2}
     environment: *app-env
     volumes:
       - uploads:/data/uploads

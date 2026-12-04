@@ -27,21 +27,49 @@ ACCESS_TOKEN_EXPIRE_MINUTES = _int("ACCESS_TOKEN_EXPIRE_MINUTES", 60 * 24)
 # Model multilingv (înțelege și româna); 384 de dimensiuni, ca schema din baza de date.
 EMBEDDING_MODEL = os.getenv("EMBEDDING_MODEL", "paraphrase-multilingual-MiniLM-L12-v2")
 EMBEDDING_DIM = 384
-CHUNK_SIZE = _int("CHUNK_SIZE", 1000)
-CHUNK_OVERLAP = _int("CHUNK_OVERLAP", 200)
+# Fragmente mai mici = mai puțin text trimis la LLM = primul cuvânt apare mai repede.
+CHUNK_SIZE = _int("CHUNK_SIZE", 800)
+CHUNK_OVERLAP = _int("CHUNK_OVERLAP", 150)
+# "torch" (implicit) sau "onnx" (de ~2-3x mai rapid pe CPU; necesită: pip install "optimum[onnxruntime]").
+EMBEDDING_BACKEND = os.getenv("EMBEDDING_BACKEND", "torch").lower()
+# Încarcă modelele (embeddings + Ollama) la pornire, ca prima întrebare să nu aștepte.
+WARMUP_ON_STARTUP = os.getenv("WARMUP_ON_STARTUP", "true").lower() == "true"
 
 # Retrieval / LLM
-TOP_K = _int("TOP_K", 5)
-# Furnizorul LLM: "ollama" (local, gratuit) sau "anthropic" (Claude, necesită cheie API).
-# Implicit: anthropic dacă există ANTHROPIC_API_KEY, altfel ollama.
-LLM_PROVIDER = (
-    os.getenv("LLM_PROVIDER") or ("anthropic" if os.getenv("ANTHROPIC_API_KEY") else "ollama")
-).lower()
-LLM_MODEL = os.getenv("LLM_MODEL", "claude-opus-5-5")
-LLM_EFFORT = os.getenv("LLM_EFFORT", "medium")  # low | medium | high | xhigh | max
+TOP_K = _int("TOP_K", 4)
+# Furnizorul LLM:
+#   "groq"      – API găzduit, foarte rapid, are nivel gratuit (GROQ_API_KEY)
+#   "openai"    – orice API compatibil OpenAI (OPENAI_BASE_URL + OPENAI_API_KEY)
+#   "anthropic" – Claude (ANTHROPIC_API_KEY)
+#   "ollama"    – model local, gratuit, dar lent pe CPU
+# Implicit: primul furnizor pentru care există o cheie, altfel ollama.
+def _default_provider() -> str:
+    if os.getenv("GROQ_API_KEY"):
+        return "groq"
+    if os.getenv("ANTHROPIC_API_KEY"):
+        return "anthropic"
+    return "ollama"
+
+
+LLM_PROVIDER = (os.getenv("LLM_PROVIDER") or _default_provider()).lower()
+# Haiku e cel mai rapid model Claude și ajunge pentru întrebări pe documente.
+LLM_MODEL = os.getenv("LLM_MODEL", "claude-haiku-5-5")
+LLM_EFFORT = os.getenv("LLM_EFFORT", "low")  # low | medium | high | xhigh | max
 LLM_MAX_TOKENS = _int("LLM_MAX_TOKENS", 16000)
 
 # Ollama (model local)
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:3b")
-OLLAMA_NUM_CTX = _int("OLLAMA_NUM_CTX", 8192)
+OLLAMA_NUM_CTX = _int("OLLAMA_NUM_CTX", 4096)
+# Cât timp rămâne modelul încărcat în memorie după ultima cerere (implicit Ollama: 5m).
+OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
+
+# API-uri compatibile OpenAI (Groq, OpenRouter, Together etc.)
+GROQ_BASE_URL = "https://api.groq.com/openai/v1"
+OPENAI_BASE_URL = os.getenv(
+    "OPENAI_BASE_URL", GROQ_BASE_URL if LLM_PROVIDER == "groq" else "https://api.openai.com/v1"
+)
+OPENAI_API_KEY = os.getenv("GROQ_API_KEY") if LLM_PROVIDER == "groq" else os.getenv("OPENAI_API_KEY")
+OPENAI_MODEL = os.getenv(
+    "OPENAI_MODEL", "llama-3.3-70b-versatile" if LLM_PROVIDER == "groq" else "gpt-4o-mini"
+)

@@ -49,7 +49,8 @@ async def retrieve(
 
     if include_intro and rows:
         found_ids = {chunk.id for chunk, _, _ in rows}
-        doc_ids = list(dict.fromkeys(chunk.document_id for chunk, _, _ in rows))
+        # Doar documentul cel mai relevant: mai puțin context = răspuns mai rapid.
+        doc_ids = [rows[0][0].document_id]
         intro_stmt = (
             select(DocumentChunk, Document.filename, distance)
             .join(Document, Document.id == DocumentChunk.document_id)
@@ -97,16 +98,25 @@ def build_messages(question: str, sources: list[ChunkResult], history: list[Chat
     return messages
 
 
+OPENAI_COMPATIBLE = ("groq", "openai")
+
+
 def llm_configured() -> bool:
     if config.LLM_PROVIDER == "ollama":
         return True
+    if config.LLM_PROVIDER in OPENAI_COMPATIBLE:
+        return bool(config.OPENAI_API_KEY)
     return bool(os.getenv("ANTHROPIC_API_KEY") or os.getenv("ANTHROPIC_AUTH_TOKEN"))
 
 
 def model_name() -> str | None:
     if not llm_configured():
         return None
-    return config.OLLAMA_MODEL if config.LLM_PROVIDER == "ollama" else config.LLM_MODEL
+    if config.LLM_PROVIDER == "ollama":
+        return config.OLLAMA_MODEL
+    if config.LLM_PROVIDER in OPENAI_COMPATIBLE:
+        return config.OPENAI_MODEL
+    return config.LLM_MODEL
 
 
 # ---------------------------------------------------------------- Anthropic (Claude)
@@ -122,24 +132,27 @@ def get_client():
     return _client
 
 
-def _request_kwargs(messages: list[dict]) -> dict:
-    return {
+def _request_kwargs(messages: list[dict], system: str = SYSTEM_PROMPT) -> dict:
+    kwargs = {
         "model": config.LLM_MODEL,
         "max_tokens": config.LLM_MAX_TOKENS,
-        "system": SYSTEM_PROMPT,
+        "system": system,
         "messages": messages,
         "output_config": {"effort": config.LLM_EFFORT},
-        # La un refuz al clasificatorilor de siguranță, API-ul reîncearcă automat pe un model de rezervă.
-        "betas": ["server-side-fallback-2026-07-01"],
-        "fallbacks": "default",
     }
+    # La un refuz al clasificatorilor de siguranță, API-ul reîncearcă automat pe un model de
+    # rezervă. Modelele Haiku nu au fallback pe server, deci nu trimitem parametrul pentru ele.
+    if "haiku" not in config.LLM_MODEL:
+        kwargs["betas"] = ["server-side-fallback-2026-07-01"]
+        kwargs["fallbacks"] = "default"
+    return kwargs
 
 
-async def _stream_anthropic(messages: list[dict]) -> AsyncIterator[str]:
+async def _stream_anthropic(messages: list[dict], system: str = SYSTEM_PROMPT) -> AsyncIterator[str]:
     import anthropic
 
     try:
-        async with get_client().beta.messages.stream(**_request_kwargs(messages)) as stream:
+        async with get_client().beta.messages.stream(**_request_kwargs(messages, system)) as stream:
             async for text in stream.text_stream:
                 yield text
             final = await stream.get_final_message()
@@ -173,17 +186,23 @@ def _ollama_http_client():
     return httpx.AsyncClient(base_url=config.OLLAMA_BASE_URL, timeout=httpx.Timeout(300.0, connect=5.0))
 
 
-async def _stream_ollama(messages: list[dict]) -> AsyncIterator[str]:
+async def _stream_ollama(
+    messages: list[dict], system: str = SYSTEM_PROMPT, json_mode: bool = False
+) -> AsyncIterator[str]:
     import json
 
     import httpx
 
     payload = {
         "model": config.OLLAMA_MODEL,
-        "messages": [{"role": "system", "content": SYSTEM_PROMPT}, *messages],
+        "messages": [{"role": "system", "content": system}, *messages],
         "stream": True,
+        # Modelul rămâne încărcat în memorie între întrebări (fără reîncărcare de câteva secunde).
+        "keep_alive": config.OLLAMA_KEEP_ALIVE,
         "options": {"num_ctx": config.OLLAMA_NUM_CTX, "temperature": 0.2},
     }
+    if json_mode:
+        payload["format"] = "json"
     try:
         async with _ollama_http_client() as client:
             async with client.stream("POST", "/api/chat", json=payload) as resp:
@@ -216,8 +235,78 @@ async def _stream_ollama(messages: list[dict]) -> AsyncIterator[str]:
         yield "[Eroare: Ollama a răspuns prea greu (timeout).]"
 
 
+# ---------------------------------------------------------------- API compatibil OpenAI (Groq etc.)
+def _openai_http_client():
+    import httpx
+
+    return httpx.AsyncClient(
+        base_url=config.OPENAI_BASE_URL,
+        headers={"Authorization": f"Bearer {config.OPENAI_API_KEY}"},
+        timeout=httpx.Timeout(120.0, connect=5.0),
+    )
+
+
+async def _stream_openai(
+    messages: list[dict], system: str = SYSTEM_PROMPT, json_mode: bool = False
+) -> AsyncIterator[str]:
+    import json
+
+    import httpx
+
+    payload = {
+        "model": config.OPENAI_MODEL,
+        "messages": [{"role": "system", "content": system}, *messages],
+        "stream": True,
+        "temperature": 0.2,
+    }
+    if json_mode:
+        payload["response_format"] = {"type": "json_object"}
+    try:
+        async with _openai_http_client() as client:
+            async with client.stream("POST", "/chat/completions", json=payload) as resp:
+                if resp.status_code >= 400:
+                    body = (await resp.aread()).decode(errors="replace")[:300]
+                    logger.error("Eroare API LLM %s: %s", resp.status_code, body)
+                    if resp.status_code == 401:
+                        yield "[Eroare: cheia API pentru LLM este invalidă.]"
+                    elif resp.status_code == 429:
+                        yield "[Eroare: limita de cereri a fost atinsă, încearcă din nou în curând.]"
+                    else:
+                        yield f"[Eroare API LLM ({resp.status_code}).]"
+                    return
+                async for line in resp.aiter_lines():
+                    if not line.startswith("data:"):
+                        continue
+                    data = line[5:].strip()
+                    if data == "[DONE]":
+                        return
+                    choices = json.loads(data).get("choices") or []
+                    text = (choices[0].get("delta") or {}).get("content") if choices else None
+                    if text:
+                        yield text
+    except httpx.ConnectError:
+        logger.exception("API LLM indisponibil")
+        yield f"[Eroare: nu s-a putut contacta {config.OPENAI_BASE_URL}.]"
+    except httpx.TimeoutException:
+        yield "[Eroare: serviciul LLM a răspuns prea greu (timeout).]"
+
+
+async def warmup_ollama() -> None:
+    """Încarcă modelul Ollama în memorie la pornire, ca prima întrebare să nu aștepte."""
+    if config.LLM_PROVIDER != "ollama":
+        return
+    try:
+        async with _ollama_http_client() as client:
+            await client.post(
+                "/api/generate",
+                json={"model": config.OLLAMA_MODEL, "keep_alive": config.OLLAMA_KEEP_ALIVE},
+            )
+    except Exception:  # noqa: BLE001 - încălzirea e opțională
+        logger.warning("Nu am putut încărca modelul Ollama la pornire")
+
+
 NOT_CONFIGURED_MSG = (
-    "LLM-ul nu este configurat (lipsește ANTHROPIC_API_KEY). "
+    "LLM-ul nu este configurat (lipsește GROQ_API_KEY, OPENAI_API_KEY sau ANTHROPIC_API_KEY). "
     "Mai jos sunt fragmentele cele mai relevante găsite în documente."
 )
 NO_SOURCES_MSG = "Nu am găsit fragmente relevante în documentele procesate."
@@ -236,9 +325,23 @@ async def stream_answer(
         return
 
     messages = build_messages(question, sources, history)
-    generator = _stream_ollama if config.LLM_PROVIDER == "ollama" else _stream_anthropic
-    async for text in generator(messages):
+    async for text in _stream_llm(messages):
         yield text
+
+
+def _stream_llm(
+    messages: list[dict], system: str = SYSTEM_PROMPT, json_mode: bool = False
+) -> AsyncIterator[str]:
+    if config.LLM_PROVIDER == "ollama":
+        return _stream_ollama(messages, system, json_mode)
+    if config.LLM_PROVIDER in OPENAI_COMPATIBLE:
+        return _stream_openai(messages, system, json_mode)
+    return _stream_anthropic(messages, system)
+
+
+async def complete(messages: list[dict], system: str, json_mode: bool = False) -> str:
+    """Răspunsul complet (nu în flux), pentru generarea de quiz-uri și flashcard-uri."""
+    return "".join([part async for part in _stream_llm(messages, system, json_mode)])
 
 
 async def answer(question: str, sources: list[ChunkResult], history: list[ChatTurn]) -> str:

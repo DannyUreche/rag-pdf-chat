@@ -79,3 +79,54 @@ async def test_ollama_unreachable(monkeypatch):
     _mock_ollama(monkeypatch, handler)
     out = await rag.answer("q", [_src(0)], [])
     assert "Nu mă pot conecta la Ollama" in out
+
+
+def _mock_openai(monkeypatch, handler):
+    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(config, "OPENAI_API_KEY", "test-key")
+    monkeypatch.setattr(
+        rag, "_openai_http_client",
+        lambda: httpx.AsyncClient(base_url="http://groq", transport=httpx.MockTransport(handler)),
+    )
+
+
+@pytest.mark.anyio
+async def test_openai_compatible_streams_answer(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        events = [
+            {"choices": [{"delta": {"role": "assistant"}}]},
+            {"choices": [{"delta": {"content": "Preavizul este "}}]},
+            {"choices": [{"delta": {"content": "de 30 de zile [1]."}}]},
+        ]
+        text = "".join(f"data: {json.dumps(e)}\n\n" for e in events) + "data: [DONE]\n\n"
+        return httpx.Response(200, text=text)
+
+    _mock_openai(monkeypatch, handler)
+    out = await rag.answer("Care e preavizul?", [_src(0)], [])
+    assert out == "Preavizul este de 30 de zile [1]."
+    assert seen["body"]["stream"] is True
+    assert seen["body"]["messages"][0]["role"] == "system"
+
+
+@pytest.mark.anyio
+async def test_openai_compatible_bad_key(monkeypatch):
+    _mock_openai(monkeypatch, lambda r: httpx.Response(401, json={"error": "invalid key"}))
+    out = await rag.answer("q", [_src(0)], [])
+    assert "cheia API" in out
+
+
+def test_openai_compatible_not_configured_without_key(monkeypatch):
+    monkeypatch.setattr(config, "LLM_PROVIDER", "groq")
+    monkeypatch.setattr(config, "OPENAI_API_KEY", None)
+    assert rag.llm_configured() is False
+
+
+def test_haiku_requests_skip_server_side_fallback(monkeypatch):
+    monkeypatch.setattr(config, "LLM_MODEL", "claude-haiku-5-5")
+    assert "fallbacks" not in rag._request_kwargs([])
+    monkeypatch.setattr(config, "LLM_MODEL", "claude-opus-5-5")
+    kwargs = rag._request_kwargs([])
+    assert kwargs["fallbacks"] == "default" and kwargs["betas"]
