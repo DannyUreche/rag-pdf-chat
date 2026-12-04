@@ -72,5 +72,5 @@ OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL") or (
 )
 OPENAI_API_KEY = os.getenv("GROQ_API_KEY") if LLM_PROVIDER == "groq" else os.getenv("OPENAI_API_KEY")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL") or (
-    "llama-3.3-70b-versatile" if LLM_PROVIDER == "groq" else "gpt-4o-mini"
+    "openai/gpt-oss-120b" if LLM_PROVIDER == "groq" else "gpt-4o-mini"
 )

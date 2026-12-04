@@ -94,7 +94,7 @@ curl -X POST localhost:8000/chat -H "Authorization: Bearer $TOKEN" -H 'Content-T
 | `JWT_SECRET_KEY` | `change-me-in-production` | **Change it** |
 | `LLM_PROVIDER` | `groq` / `anthropic` if that key is set, else `ollama` | `groq`, `openai`, `anthropic` or `ollama` |
 | `GROQ_API_KEY` | – | Groq key (free tier) |
-| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | Groq URL / – / `llama-3.3-70b-versatile` | Any OpenAI-compatible API |
+| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | Groq URL / – / `openai/gpt-oss-120b` | Any OpenAI-compatible API |
 | `ANTHROPIC_API_KEY` | – | Needed for `LLM_PROVIDER=anthropic` |
 | `LLM_MODEL` / `LLM_EFFORT` | `claude-haiku-5-5` / `low` | Claude model and effort level |
 | `OLLAMA_BASE_URL` / `OLLAMA_MODEL` / `OLLAMA_KEEP_ALIVE` | `http://localhost:11434` / `qwen2.5:3b` / `30m` | Local model settings |
