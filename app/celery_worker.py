@@ -5,7 +5,10 @@ Pornire:  celery -A app.celery_worker.celery_app worker --loglevel=info
 import logging
 from datetime import datetime, timezone
 
+import os
+
 from celery import Celery
+from celery.signals import worker_process_init
 from sqlalchemy import create_engine, delete
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -24,6 +27,21 @@ celery_app.conf.update(
     worker_prefetch_multiplier=1,
     task_acks_late=True,
 )
+
+
+
+@worker_process_init.connect
+def _limit_cpu_threads(**_):
+    """Fiecare proces al workerului primește o parte egală din nuclee. Altfel, cu
+    --concurrency=2, ambele procese încearcă să folosească toate nucleele și se încurcă reciproc."""
+    try:
+        import torch
+
+        concurrency = max(1, int(os.getenv("WORKER_CONCURRENCY", "2")))
+        torch.set_num_threads(max(1, (os.cpu_count() or 1) // concurrency))
+    except Exception:  # noqa: BLE001
+        logger.warning("Nu am putut seta numărul de fire pentru torch", exc_info=True)
+
 
 # Workerul este sincron, deci folosim un engine sincron (psycopg2). Astfel evităm
 # problemele cu event loop-uri asyncio create/distruse la fiecare task.

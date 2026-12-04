@@ -1,8 +1,10 @@
+import asyncio
 import logging
 import os
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from sqlalchemy import or_, select, text
@@ -46,12 +48,27 @@ async def reprocess_outdated_documents() -> None:
         logger.exception("Nu am putut programa reprocesarea documentelor")
 
 
+async def warmup() -> None:
+    """Încarcă modelul de embeddings și LLM-ul local în fundal, ca prima întrebare să fie rapidă."""
+    from app import rag
+    from app.embeddings import embed_query
+
+    try:
+        await run_in_threadpool(embed_query, "warmup")
+    except Exception:  # noqa: BLE001 - încălzirea e opțională
+        logger.exception("Nu am putut încărca modelul de embeddings la pornire")
+    await rag.warmup_ollama()
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     if os.getenv("AUTO_INIT_DB", "true").lower() == "true":
         await init_models()
         await reprocess_outdated_documents()
+    warmup_task = asyncio.create_task(warmup()) if config.WARMUP_ON_STARTUP else None
     yield
+    if warmup_task:
+        warmup_task.cancel()
     await engine.dispose()
 
 

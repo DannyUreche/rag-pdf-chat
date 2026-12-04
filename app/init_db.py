@@ -32,6 +32,21 @@ async def init_models() -> None:
         await conn.run_sync(Base.metadata.create_all)
         for statement in SCHEMA_UPGRADES:
             await conn.execute(text(statement))
+    await _enable_iterative_scan()
+
+
+async def _enable_iterative_scan() -> None:
+    """pgvector >= 0.8: când căutarea HNSW e filtrată (doar documentele utilizatorului),
+    indexul continuă să caute până găsește destule rezultate, în loc să întoarcă prea puține
+    sau să cadă pe o scanare completă a tabelului."""
+    try:
+        async with engine.begin() as conn:
+            db = (await conn.execute(text("SELECT current_database()"))).scalar()
+            await conn.execute(
+                text(f'ALTER DATABASE "{db}" SET hnsw.iterative_scan = strict_order')
+            )
+    except Exception:  # noqa: BLE001 - versiune pgvector mai veche sau lipsă drepturi
+        pass
 
 
 if __name__ == "__main__":
