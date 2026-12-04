@@ -45,6 +45,20 @@ docker compose up --build
 
 Open **http://localhost:8000** for the UI, or **http://localhost:8000/docs** for the interactive API docs. Tables and the `vector` extension are created automatically on startup.
 
+## ☁️ Free deployment (Koyeb + Neon)
+
+The root `Dockerfile` builds a lightweight image for free hosts with 512 MB of RAM:
+no PyTorch (embeddings run on the same model, ONNX int8, via `EMBEDDING_BACKEND=lite`),
+no Redis/Celery (PDFs are processed inside the API with `INLINE_PROCESSING=true`).
+It peaks at ~350 MB while indexing.
+
+1. Create a free Postgres database on [Neon](https://neon.tech) (pgvector is supported) and copy its connection string.
+2. On [Koyeb](https://www.koyeb.com): **Create Web Service → GitHub →** this repository, builder **Dockerfile**, instance **Free**, port **8000**.
+3. Add the environment variables (as secrets): `DATABASE_URL` (Neon string, used as-is), `GROQ_API_KEY`, `JWT_SECRET_KEY`.
+4. Health check path: `/health`.
+
+Local development keeps using `docker compose` (`docker/app.Dockerfile`, with Postgres, Redis and Celery workers).
+
 ## 💻 Local development (without Docker for the app)
 
 ```bash
