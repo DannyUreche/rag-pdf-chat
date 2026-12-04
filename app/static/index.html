@@ -696,7 +696,7 @@ function inline(s) {
     .replace(/`([^`]+)`/g, "<code>$1</code>")
     .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
     .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-    .replace(/\[(\d{1,2})\]/g, '<span class="cite" data-n="$1">$1</span>');
+    .replace(/[\[【](\d{1,2})[\]】]/g, '<span class="cite" data-n="$1">$1</span>');
 }
 function renderMd(src) {
   const parts = esc(src).split(/```/);
