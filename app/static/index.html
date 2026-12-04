@@ -301,6 +301,8 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .scope button { background: none; border: 0; color: var(--faint); text-decoration: underline; padding: 0; font-size: 12.5px; }
 .box { position: relative; display: flex; align-items: flex-end; gap: 10px; padding: 10px 10px 10px 18px; border-radius: 20px; transition: border-color .25s, box-shadow .25s; }
 .box:focus-within { border-color: rgba(139,92,246,.55); box-shadow: 0 0 0 4px rgba(139,92,246,.12), 0 30px 80px -30px rgba(0,0,0,.8); }
+.box { padding-left: 8px !important; }
+.welcome-upload { margin: 0 auto 24px; padding: 14px 26px; font-size: 15.5px; }
 .box textarea { flex: 1; resize: none; border: 0; outline: none; background: transparent; padding: 9px 0; max-height: 200px; font-size: 15px; line-height: 1.5; }
 .box textarea::placeholder { color: var(--faint); }
 .send { width: 42px; height: 42px; border-radius: 13px; border: 0; display: grid; place-items: center; color: #fff; background: var(--grad); transition: .25s var(--ease); box-shadow: 0 8px 22px -8px rgba(99,102,241,.9); flex: none; }
@@ -515,6 +517,7 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
       Lumen
     </div>
     <div class="user">
+      <button class="btn btn-primary" data-upload style="padding:7px 14px;font-size:13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF</button>
       <button class="btn study-btn" id="openStudy" style="padding:7px 12px;font-size:13px">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Mod studiu
       </button>
@@ -557,6 +560,9 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
         <div class="composer-inner">
           <div class="scope" id="scope"></div>
           <form class="box glass" id="chatForm">
+            <button type="button" class="icon-btn" data-upload title="Încarcă PDF" aria-label="Încarcă PDF" style="align-self:center;width:38px;height:38px">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6l8.5-8.5"/></svg>
+            </button>
             <textarea id="question" rows="1" placeholder="Întreabă orice despre documentele tale…" aria-label="Întrebare"></textarea>
             <button class="send" id="send" type="submit" aria-label="Trimite" disabled>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
@@ -808,8 +814,8 @@ async function showApp() {
   demoRunning = false;
   $("landing").classList.add("hidden"); $("app").classList.remove("hidden");
   document.body.classList.add("in-app");
-  resetChat();
   await loadDocs(true);
+  resetChat();
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
 
@@ -958,7 +964,8 @@ function resetChat() {
   $("messages").innerHTML = `<div class="welcome">
     <div class="orb"></div>
     <h2>Ce vrei să <em>afli</em> azi?</h2>
-    <p>Pune o întrebare liberă sau pornește de la una dintre sugestii. Îți arăt mereu de unde am luat răspunsul.</p>
+    <p>${docsCache.some((d) => d.status === "completed") ? "Pune o întrebare liberă sau pornește de la una dintre sugestii. Îți arăt mereu de unde am luat răspunsul." : "Începe prin a încărca un PDF. După ce apare „gata” în stânga, îl poți întreba orice."}</p>
+    <button class="btn btn-primary welcome-upload" data-upload><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă un PDF</button>
     <div class="suggestions">${SUGGESTIONS.map(([t, s, q]) => `<button class="sugg" data-q="${esc(q)}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join("")}</div>
     <button class="study-banner" data-study><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span style="flex:1"><b>Mod studiu: flashcard-uri și quiz</b><span>Generez întrebări din documentele tale, cu pagina de unde vine fiecare răspuns.</span></span><span aria-hidden="true">→</span></button>
   </div>`;
@@ -1224,6 +1231,8 @@ document.addEventListener("keydown", (e) => {
   if (e.key === " ") { e.preventDefault(); $("flipCard")?.click(); }
   else if (e.key === "1") grade("again"); else if (e.key === "2") grade("hard"); else if (e.key === "3") grade("know");
 });
+
+document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { e.preventDefault(); $("file").click(); } });
 
 /* ================= Boot ================= */
 if (token) showApp().catch(() => logout());
