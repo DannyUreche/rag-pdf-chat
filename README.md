@@ -21,6 +21,7 @@ Browser (static UI at /)  ──►  FastAPI (async)  ──►  PostgreSQL + pg
 * **Chat** – top-k chunks are passed to the LLM (a free local model via Ollama, or Claude) as numbered excerpts; the answer cites them (`[1]`, `[2]`) and is streamed token by token with Server-Sent Events. Works without an API key too (returns the retrieved excerpts).
 * **Auth** – registration + OAuth2 password flow with JWT bearer tokens, bcrypt password hashing.
 * **Web UI** – a single-page interface (login, upload, document status, chat with sources) served at `/`.
+* **Study mode** – flashcards and a multiple-choice quiz generated from your documents, each linked to its source page.
 
 ## 🛠️ Tech Stack
 
@@ -31,17 +32,16 @@ FastAPI · SQLAlchemy 2 (async, `asyncpg`; `psycopg2` in the worker) · Celery +
 ```bash
 git clone https://github.com/DannyUreche/rag-pdf-chat.git
 cd rag-pdf-chat
-cp .env.example .env        # add your ANTHROPIC_API_KEY and a JWT_SECRET_KEY
+cp .env.example .env        # add a GROQ_API_KEY (or ANTHROPIC_API_KEY) and a JWT_SECRET_KEY
 docker compose up --build
 ```
 
-**Free, local LLM (default):** install [Ollama](https://ollama.com) on the host and pull the model once:
+**Choosing the LLM** – the provider is picked from the key you set in `.env`:
 
-```bash
-ollama pull qwen2.5:3b
-```
-
-The containers reach it at `host.docker.internal:11434`. To use Claude instead, set `LLM_PROVIDER=anthropic` and `ANTHROPIC_API_KEY` in `.env`.
+* **Groq (recommended)** – hosted, very fast, has a free tier. Create a key at [console.groq.com](https://console.groq.com/keys) and set `GROQ_API_KEY`. Nothing to install.
+* **Claude** – set `ANTHROPIC_API_KEY`; defaults to `claude-haiku-5-5` at `low` effort, the fastest option.
+* **Any OpenAI-compatible API** (OpenRouter, Together…) – `LLM_PROVIDER=openai` + `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`.
+* **Ollama** (free, local, slow on CPU) – install [Ollama](https://ollama.com), run `ollama pull qwen2.5:3b` and set `LLM_PROVIDER=ollama`. The containers reach it at `host.docker.internal:11434`.
 
 Open **http://localhost:8000** for the UI, or **http://localhost:8000/docs** for the interactive API docs. Tables and the `vector` extension are created automatically on startup.
 
@@ -73,6 +73,7 @@ On Windows, start the worker with `--pool=solo`.
 | `POST` | `/search` | Semantic search: `{query, top_k, document_ids?}` |
 | `POST` | `/chat` | RAG answer: `{question, top_k, document_ids?, history?}` → `{answer, sources}` |
 | `POST` | `/chat/stream` | Same, streamed as SSE events `sources`, `token`…, `done` |
+| `POST` | `/study/generate` | Flashcards + multiple-choice quiz from your documents: `{document_ids?, num_cards, num_questions}` |
 | `GET` | `/health` | API + database health |
 
 Example:
@@ -91,11 +92,16 @@ curl -X POST localhost:8000/chat -H "Authorization: Bearer $TOKEN" -H 'Content-T
 | `DATABASE_URL` | `postgresql+asyncpg://rag_user:rag_password@localhost:5432/rag_db` | Async DB URL (worker derives a `psycopg2` URL) |
 | `REDIS_URL` | `redis://localhost:6379/0` | Celery broker/backend |
 | `JWT_SECRET_KEY` | `change-me-in-production` | **Change it** |
-| `LLM_PROVIDER` | `ollama` (or `anthropic` if a key is set) | `ollama` = free local model, `anthropic` = Claude |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` | `http://localhost:11434` / `qwen2.5:3b` | Local model settings |
+| `LLM_PROVIDER` | `groq` / `anthropic` if that key is set, else `ollama` | `groq`, `openai`, `anthropic` or `ollama` |
+| `GROQ_API_KEY` | – | Groq key (free tier) |
+| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | Groq URL / – / `llama-3.3-70b-versatile` | Any OpenAI-compatible API |
 | `ANTHROPIC_API_KEY` | – | Needed for `LLM_PROVIDER=anthropic` |
-| `LLM_MODEL` / `LLM_EFFORT` | `claude-opus-5-5` / `medium` | Model and effort level |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `1000` / `200` | Chunking (characters) |
+| `LLM_MODEL` / `LLM_EFFORT` | `claude-haiku-5-5` / `low` | Claude model and effort level |
+| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` / `OLLAMA_KEEP_ALIVE` | `http://localhost:11434` / `qwen2.5:3b` / `30m` | Local model settings |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` / `TOP_K` | `800` / `150` / `4` | Chunking (characters) and excerpts per answer |
+| `EMBEDDING_BACKEND` | `torch` | `onnx` is ~2-3x faster on CPU (needs `pip install "optimum[onnxruntime]"`) |
+| `WORKER_CONCURRENCY` | `2` | PDFs processed in parallel; CPU threads are split between them |
+| `WARMUP_ON_STARTUP` | `true` | Load the embedding and Ollama models at startup |
 | `MAX_UPLOAD_MB` | `50` | Upload size limit |
 | `UPLOAD_DIR` | `uploaded_files` | Where PDFs are stored |
 
@@ -118,8 +124,9 @@ app/
   chunking.py       PDF text extraction and overlapping chunking
   embeddings.py     lazily loaded sentence-transformers model
   celery_worker.py  ingestion task
-  rag.py            vector retrieval + Claude answer generation
-  routers/          auth, users, documents, chat/search
+  rag.py            vector retrieval + answer generation (Groq/OpenAI-compatible, Claude, Ollama)
+  study.py          flashcard and quiz generation
+  routers/          auth, users, documents, chat/search, study
   static/index.html web UI
 tests/
 ```

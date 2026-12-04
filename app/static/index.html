@@ -209,7 +209,8 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .doc.selected .check { transform: scale(1); }
 .doc .info { flex: 1; min-width: 0; }
 .doc .name { font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.doc .meta { font-size: 12px; color: var(--faint); margin-top: 2px; display: flex; align-items: center; gap: 8px; }
+.doc .meta { font-size: 12px; color: var(--faint); margin-top: 2px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; }
+.doc .meta span { white-space: nowrap; }
 .status { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
 .status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .status.completed { color: var(--ok); }
@@ -307,6 +308,88 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .send:disabled { opacity: .4; cursor: default; box-shadow: none; }
 .hint { text-align: center; font-size: 11.5px; color: var(--faint); margin-top: 8px; }
 .hint kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); }
+
+/* retrieval hits (live "search in vectors") */
+.hits { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font: 500 11.5px var(--mono); color: var(--faint); margin-bottom: 8px; }
+.hits:empty { display: none; }
+.hit { padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(34,211,238,.3); background: rgba(34,211,238,.08); color: #a5f3fc; animation: hitIn .4s var(--ease) both; }
+@keyframes hitIn { from { opacity: 0; transform: translateY(5px) scale(.95); } }
+
+/* ---------- Study mode ---------- */
+.study-btn { background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.45); color: #e4dcff; }
+.study-btn:hover { background: rgba(139,92,246,.24); border-color: rgba(139,92,246,.7); }
+.study-banner { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 14px auto 0; padding: 14px 16px; border-radius: 16px; text-align: left; width: 100%;
+  border: 1px solid rgba(139,92,246,.4); background: linear-gradient(120deg, rgba(139,92,246,.16), rgba(34,211,238,.07)); color: var(--text); transition: .25s var(--ease); }
+.study-banner:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.7); }
+.study-banner .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: grid; place-items: center; flex: none; }
+.study-banner b { display: block; font-size: 14.5px; } .study-banner span { font-size: 12.5px; color: var(--muted); }
+#study { min-height: 0; overflow-y: auto; padding: 22px clamp(16px, 4vw, 48px) 32px; }
+.study-wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+.study-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.study-head h2 { margin: 0; font-size: 26px; letter-spacing: -.03em; font-weight: 600; }
+.study-head h2 em { font-family: var(--serif); font-weight: 400; background: linear-gradient(100deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.study-head .scope-t { color: var(--faint); font-size: 13px; }
+.study-head .grow { flex: 1; }
+.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.kpi { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; }
+.kpi .big { font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
+.kpi .sm { font-size: 12.5px; color: var(--faint); }
+.ring { width: 56px; height: 56px; flex: none; }
+.ring circle { fill: none; stroke-width: 9; }
+.ring .bg { stroke: rgba(255,255,255,.08); }
+.ring .fg { stroke: url(#ringGrad); stroke-linecap: round; transition: stroke-dashoffset .7s var(--ease); }
+.flame { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgba(251,191,36,.12); flex: none; }
+.flame.on { animation: flame 1.3s ease-in-out infinite; }
+@keyframes flame { 50% { transform: scale(1.1) rotate(4deg); } }
+.prep { flex: 1; } .prep .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; margin: 8px 0 6px; }
+.prep .bar i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .7s var(--ease); }
+.study-main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+.deck { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 22px; border-radius: 22px; position: relative; overflow: hidden; }
+.deck .count { font-size: 13px; color: var(--faint); }
+.card3d { width: min(560px, 100%); height: 300px; perspective: 1400px; position: relative; }
+.card3d button.flip { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.2,.8,.2,1); color: inherit; font: inherit; }
+.card3d.flipped button.flip { transform: rotateY(180deg); }
+.card3d.enter { animation: cardIn .45s var(--ease); }
+@keyframes cardIn { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 30px 32px; display: flex; flex-direction: column; justify-content: center; text-align: left; }
+.face.front { background: linear-gradient(160deg, rgba(255,255,255,.09), rgba(255,255,255,.03)); border: 1px solid var(--border-strong); box-shadow: 0 30px 60px -30px rgba(0,0,0,.9); }
+.face.back { transform: rotateY(180deg); background: linear-gradient(140deg, #6d28d9, #4f46e5 55%, #0891b2); box-shadow: 0 30px 70px -30px rgba(99,102,241,.9); }
+.face .tag { font: 600 11px var(--mono); letter-spacing: .12em; color: #c4b5fd; text-transform: uppercase; }
+.face.back .tag { color: rgba(255,255,255,.75); }
+.face .q { font-size: clamp(19px, 2vw, 25px); line-height: 1.3; font-weight: 600; letter-spacing: -.02em; margin-top: 12px; }
+.face .a { font-size: 17px; line-height: 1.6; margin-top: 12px; color: #fff; }
+.face .hint2 { margin-top: auto; font-size: 12px; color: var(--faint); }
+.face.back .hint2 { color: rgba(255,255,255,.7); }
+.deck-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.deck-actions .btn { min-height: 44px; }
+.btn-again { background: rgba(251,113,133,.1); border: 1px solid rgba(251,113,133,.35); color: #fecdd3; }
+.btn-hard { background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fde68a; }
+.btn-know { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 10px 26px -10px rgba(16,185,129,.9); }
+.kbd-hint { font-size: 11.5px; color: var(--faint); }
+.kbd-hint kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); }
+.confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: confetti 1.1s ease-out forwards; }
+@keyframes confetti { to { transform: translateY(340px) rotate(540deg); opacity: 0; } }
+.quiz { padding: 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 10px; }
+.quiz h3 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+.quiz h3 span { font: 500 12px var(--mono); color: var(--faint); }
+.quiz .qq { font-size: 15px; line-height: 1.5; font-weight: 500; margin: 4px 0 4px; }
+.opt { text-align: left; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: .2s var(--ease); display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+.opt:hover:not(:disabled) { border-color: rgba(139,92,246,.55); background: var(--surface-2); }
+.opt .l { font: 600 12px var(--mono); color: var(--faint); padding-top: 2px; }
+.opt.right { border-color: rgba(52,211,153,.7); background: rgba(52,211,153,.12); }
+.opt.wrong { border-color: rgba(251,113,133,.7); background: rgba(251,113,133,.1); animation: shake .35s; }
+.opt:disabled { cursor: default; }
+.explain { font-size: 13px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: rgba(52,211,153,.08); color: #bbf7d0; animation: hitIn .3s var(--ease); }
+.explain.bad { background: rgba(251,113,133,.08); color: #fecdd3; }
+.src-pill { display: inline-flex; gap: 6px; align-items: center; font: 500 11.5px var(--mono); color: #c4b5fd; margin-top: 6px; }
+.study-state { text-align: center; padding: 60px 20px; }
+.study-state p { color: var(--muted); max-width: 440px; margin: 10px auto 22px; }
+.skel { height: 14px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.12), rgba(255,255,255,.05)); background-size: 200% 100%; animation: skel 1.4s linear infinite; }
+@keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.done-box { text-align: center; padding: 30px 10px; }
+.done-box .big { font-size: 44px; font-weight: 600; letter-spacing: -.04em; }
+@media (max-width: 960px) { .study-main { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
 
 /* toasts + tooltip */
 #toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px; }
@@ -432,6 +515,9 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
       Lumen
     </div>
     <div class="user">
+      <button class="btn study-btn" id="openStudy" style="padding:7px 12px;font-size:13px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Mod studiu
+      </button>
       <button class="btn btn-ghost" id="newChat" style="padding:7px 12px;font-size:13px">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă
       </button>
@@ -480,6 +566,20 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
         </div>
       </div>
     </main>
+  </div>
+
+  <div id="study" class="hidden" aria-label="Mod studiu">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+    <div class="study-wrap">
+      <div class="study-head">
+        <button class="btn btn-ghost" id="studyBack" style="padding:8px 12px;font-size:13px">← Înapoi la chat</button>
+        <h2>Mod <em>studiu</em></h2>
+        <span class="scope-t" id="studyScope"></span>
+        <span class="grow"></span>
+        <button class="btn btn-ghost" id="studyRegen" style="padding:8px 12px;font-size:13px">↻ Generează din nou</button>
+      </div>
+      <div id="studyBody"></div>
+    </div>
   </div>
 </section>
 
@@ -695,6 +795,7 @@ function logout() {
   try { localStorage.removeItem("token"); } catch (_) {}
   clearTimeout(pollTimer);
   document.body.classList.remove("in-app");
+  closeStudy(true); studyCache.clear();
   $("app").classList.add("hidden"); $("landing").classList.remove("hidden");
   runDemo();
 }
@@ -709,7 +810,7 @@ async function showApp() {
   document.body.classList.add("in-app");
   resetChat();
   await loadDocs(true);
-  $("question").focus();
+  if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
 
 /* ================= Documents ================= */
@@ -793,7 +894,7 @@ $("docs").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key =
 function renderScope() {
   const n = selected.size, ready = docsCache.filter((d) => d.status === "completed").length;
   if (!ready) $("scope").innerHTML = '<span>Încarcă un PDF ca să poți pune întrebări.</span>';
-  else if (!n) $("scope").innerHTML = `<span>Caut în <b>toate cele ${ready} documente</b></span>`;
+  else if (!n) $("scope").innerHTML = `<span>Caut în <b>${ready === 1 ? "documentul tău" : `toate cele ${ready} documente`}</b></span>`;
   else {
     const names = docsCache.filter((d) => selected.has(d.id)).map((d) => d.filename);
     $("scope").innerHTML = `<span>Caut în <b>${n === 1 ? esc(names[0]) : n + " documente"}</b></span><button type="button" id="clearSel">toate</button>`;
@@ -859,9 +960,11 @@ function resetChat() {
     <h2>Ce vrei să <em>afli</em> azi?</h2>
     <p>Pune o întrebare liberă sau pornește de la una dintre sugestii. Îți arăt mereu de unde am luat răspunsul.</p>
     <div class="suggestions">${SUGGESTIONS.map(([t, s, q]) => `<button class="sugg" data-q="${esc(q)}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join("")}</div>
+    <button class="study-banner" data-study><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span style="flex:1"><b>Mod studiu: flashcard-uri și quiz</b><span>Generez întrebări din documentele tale, cu pagina de unde vine fiecare răspuns.</span></span><span aria-hidden="true">→</span></button>
   </div>`;
 }
 $("messages").addEventListener("click", (e) => {
+  if (e.target.closest("[data-study]")) { openStudy(); return; }
   const s = e.target.closest(".sugg"); if (s) { ask(s.dataset.q); return; }
   const c = e.target.closest(".cite");
   if (c) { const card = c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`); if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); card.classList.add("hl", "open"); setTimeout(() => card.classList.remove("hl"), 1400); } return; }
@@ -880,8 +983,13 @@ $("messages").addEventListener("mouseover", (e) => {
   const tw = tip.offsetWidth, th = tip.offsetHeight;
   tip.style.left = Math.max(10, Math.min(innerWidth - tw - 10, r.left + r.width / 2 - tw / 2)) + "px";
   tip.style.top = (r.top - th - 10 < 10 ? r.bottom + 10 : r.top - th - 10) + "px";
+  msg.querySelector(`.src[data-n="${c.dataset.n}"]`)?.classList.add("hl");
 });
-$("messages").addEventListener("mouseout", (e) => { if (e.target.closest(".cite")) tip.classList.remove("on"); });
+$("messages").addEventListener("mouseout", (e) => {
+  const c = e.target.closest(".cite"); if (!c) return;
+  tip.classList.remove("on");
+  c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`)?.classList.remove("hl");
+});
 
 const scrollDown = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
 
@@ -893,7 +1001,7 @@ function addUser(text) {
 }
 function addAssistant() {
   const el = document.createElement("div"); el.className = "msg assistant";
-  el.innerHTML = `<div class="av">${ICON_SPARK}</div><div class="content"><div class="stage"><span class="typing"><i></i><i></i><i></i></span><span class="lbl">Caut în documentele tale…</span></div><div class="md"></div></div>`;
+  el.innerHTML = `<div class="av">${ICON_SPARK}</div><div class="content"><div class="stage"><span class="typing"><i></i><i></i><i></i></span><span class="lbl">Caut în documentele tale…</span></div><div class="hits"></div><div class="md"></div></div>`;
   $("messages").appendChild(el); scrollDown();
   return el;
 }
@@ -931,7 +1039,12 @@ async function ask(question) {
         const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
         const ev = (raw.match(/^event: (.*)$/m) || [])[1];
         const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "null"])[1]);
-        if (ev === "sources") { sources = data; el._sources = sources; stage.querySelector(".lbl").textContent = sources.length ? `Am găsit ${sources.length} fragmente relevante. Scriu răspunsul…` : "Scriu răspunsul…"; }
+        if (ev === "sources") {
+          sources = data; el._sources = sources;
+          stage.querySelector(".lbl").textContent = sources.length ? `Am găsit ${sources.length} fragmente relevante. Scriu răspunsul…` : "Scriu răspunsul…";
+          if (sources.length) el.querySelector(".hits").innerHTML = '<span>↳ căutare în vectori</span>' + sources.map((s, i) =>
+            `<span class="hit" style="animation-delay:${i * 90}ms">${s.page_number ? "pag. " + s.page_number : esc(s.filename)} · ${Math.round(s.score * 100)}%</span>`).join("");
+        }
         else if (ev === "token") {
           if (!answer) stage.remove();
           answer += data;
@@ -958,6 +1071,159 @@ q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Ma
 q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } });
 $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
 $("newChat").onclick = () => { if (!busy) { resetChat(); q.focus(); } };
+
+
+/* ================= Study mode (flashcards + quiz) ================= */
+const studyCache = new Map();
+let study = null;
+const ICON_CAP = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>';
+const srcLabel = (s) => s ? `${esc(s.filename)}${s.page_number ? " · pag. " + s.page_number : ""}` : "";
+
+function studyScopeKey() { return [...selected].sort().join(",") || "*"; }
+function studyScopeText() {
+  const ready = docsCache.filter((d) => d.status === "completed");
+  if (!selected.size) return ready.length === 1 ? `din ${ready[0].filename}` : `din toate cele ${ready.length} documente`;
+  const names = ready.filter((d) => selected.has(d.id)).map((d) => d.filename);
+  return names.length === 1 ? `din ${names[0]}` : `din ${names.length} documente selectate`;
+}
+
+function openStudy(force = false) {
+  if (busy) return;
+  $("app").querySelector(".workspace").classList.add("hidden");
+  $("study").classList.remove("hidden");
+  $("openStudy").classList.add("hidden");
+  if (location.hash !== "#studiu") window.history.pushState(null, "", "#studiu");
+  $("studyScope").textContent = studyScopeText();
+  const key = studyScopeKey();
+  if (!force && studyCache.has(key)) { study = studyCache.get(key); renderStudy(); return; }
+  loadStudy(key);
+}
+function closeStudy(silent = false) {
+  $("study").classList.add("hidden");
+  $("app").querySelector(".workspace").classList.remove("hidden");
+  $("openStudy").classList.remove("hidden");
+  if (location.hash === "#studiu") window.history.replaceState(null, "", location.pathname);
+  if (!silent) $("question").focus();
+}
+window.addEventListener("popstate", () => {
+  if ($("app").classList.contains("hidden")) return;
+  if (location.hash === "#studiu") openStudy(); else closeStudy(true);
+});
+$("openStudy").onclick = () => openStudy();
+$("studyBack").onclick = () => closeStudy();
+$("studyRegen").onclick = () => openStudy(true);
+
+let studyLoading = null;
+async function loadStudy(key) {
+  if (studyLoading === key) return;
+  studyLoading = key;
+  try { await loadStudyInner(key); } finally { studyLoading = null; }
+}
+async function loadStudyInner(key) {
+  const ready = docsCache.filter((d) => d.status === "completed");
+  if (!ready.length) {
+    $("studyBody").innerHTML = `<div class="study-state glass" style="border-radius:22px"><div class="orb" style="width:70px;height:70px"></div><h3>Încă nu ai documente procesate</h3><p>Încarcă un PDF și așteaptă să fie indexat. Apoi îți pregătesc flashcard-uri și un quiz din el.</p><button class="btn btn-primary" onclick="closeStudy()">Încarcă un PDF</button></div>`;
+    return;
+  }
+  $("studyRegen").disabled = true;
+  $("studyBody").innerHTML = `<div class="study-state glass" style="border-radius:22px">
+    <div class="orb" style="width:80px;height:80px"></div>
+    <h3 style="margin:0">Citesc documentele și pregătesc întrebările…</h3>
+    <p>Aleg fragmente din tot documentul, ca să acopere toate capitolele.</p>
+    <div style="max-width:420px;margin:0 auto;display:grid;gap:10px"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div>
+  </div>`;
+  try {
+    const res = await api("/study/generate", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ document_ids: selected.size ? [...selected] : null, num_cards: 8, num_questions: 5 }) });
+    const data = await res.json();
+    study = { cards: data.flashcards.map((c, i) => ({ ...c, id: i })), queue: data.flashcards.map((_, i) => i), known: new Set(), hard: new Set(),
+      flipped: false, quiz: data.quiz, qi: 0, picked: null, correct: 0, streak: 0, best: 0 };
+    studyCache.set(key, study);
+    if (!$("study").classList.contains("hidden")) renderStudy();
+  } catch (e) {
+    $("studyBody").innerHTML = `<div class="study-state glass" style="border-radius:22px"><h3>Nu am putut genera quiz-ul</h3><p>${esc(e.message)}</p><button class="btn btn-primary" onclick="openStudy(true)">Încearcă din nou</button></div>`;
+  } finally { $("studyRegen").disabled = false; }
+}
+
+function renderStudy(enter = true) {
+  const s = study, total = s.cards.length, knownN = s.known.size;
+  const prep = Math.round(((knownN + s.correct) / Math.max(1, total + s.quiz.length)) * 100);
+  const C = 2 * Math.PI * 40, off = C - C * (total ? knownN / total : 0);
+  const cur = s.cards[s.queue[0]];
+  const deck = cur ? `
+      <div class="count">Cardul ${total - s.queue.length + 1} din ${total} · apasă pe card ca să-l întorci</div>
+      <div class="card3d ${s.flipped ? "flipped" : ""} ${enter ? "enter" : ""}" id="card3d">
+        <button class="flip" id="flipCard" aria-label="Întoarce cardul">
+          <div class="face front"><div class="tag">Întrebare${s.hard.has(cur.id) ? " · grea" : ""}</div><div class="q">${esc(cur.question)}</div><div class="hint2">${srcLabel(cur.source)}</div></div>
+          <div class="face back"><div class="tag">Răspuns</div><div class="a">${esc(cur.answer)}</div><div class="hint2">${srcLabel(cur.source)}</div></div>
+        </button>
+      </div>
+      <div class="deck-actions">
+        <button class="btn btn-again" data-grade="again">Mai repetă</button>
+        <button class="btn btn-hard" data-grade="hard">Greu</button>
+        <button class="btn btn-know" data-grade="know">Știu ✓</button>
+      </div>
+      <div class="kbd-hint"><kbd>Spațiu</kbd> întoarce · <kbd>1</kbd> mai repetă · <kbd>2</kbd> greu · <kbd>3</kbd> știu</div>`
+    : `<div class="done-box"><div class="big">🎉 ${knownN}/${total}</div><p style="color:var(--muted)">Ai terminat pachetul. ${s.hard.size ? `Ai marcat ${s.hard.size} carduri ca grele.` : "Le știi pe toate!"}</p>
+       <div class="deck-actions">${s.hard.size ? '<button class="btn btn-primary" data-deck="hard">Repetă cele grele</button>' : ""}<button class="btn btn-ghost" data-deck="all">Ia-o de la capăt</button></div></div>`;
+
+  const q = s.quiz[s.qi];
+  const quiz = !s.quiz.length ? '<p style="color:var(--muted);font-size:14px">Modelul nu a generat întrebări de quiz de data asta.</p>'
+    : q ? `<div class="qq">${esc(q.question)}</div>
+      ${q.options.map((o, i) => {
+        const cls = s.picked === null ? "" : i === q.answer ? "right" : i === s.picked ? "wrong" : "";
+        return `<button class="opt ${cls}" data-opt="${i}" ${s.picked !== null ? "disabled" : ""}><span class="l">${"ABCDEF"[i]}</span><span>${esc(o)}</span></button>`;
+      }).join("")}
+      ${s.picked !== null ? `<div class="explain ${s.picked === q.answer ? "" : "bad"}">${s.picked === q.answer ? "Corect!" : "Nu chiar."} ${esc(q.explanation)}${q.source ? `<div class="src-pill">↳ ${srcLabel(q.source)}</div>` : ""}</div>
+      <button class="btn btn-primary" id="nextQ">${s.qi + 1 < s.quiz.length ? "Următoarea întrebare →" : "Vezi scorul"}</button>` : ""}`
+    : `<div class="done-box" style="padding:16px 0"><div class="big">${s.correct}/${s.quiz.length}</div><p style="color:var(--muted)">${s.correct === s.quiz.length ? "Perfect! Ești pregătit." : "Mai repetă flashcard-urile și încearcă din nou."}</p><button class="btn btn-ghost" id="redoQuiz">Reia quiz-ul</button></div>`;
+
+  $("studyBody").innerHTML = `
+    <div class="kpis">
+      <div class="kpi glass"><svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 50 50)"/></svg><div><div class="big">${knownN}/${total}</div><div class="sm">carduri știute</div></div></div>
+      <div class="kpi glass"><div class="flame ${s.streak >= 2 ? "on" : ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fbbf24"><path d="M12 2s5 5 5 10a5 5 0 01-10 0c0-2 1-3.5 1-3.5S9 11 10.5 11C10.5 7 12 2 12 2z"/></svg></div><div><div class="big">${s.streak}</div><div class="sm">răspunsuri corecte la rând · record ${s.best}</div></div></div>
+      <div class="kpi glass"><div class="prep"><div class="sm">Pregătire pentru examen</div><div class="bar"><i style="width:${prep}%"></i></div><div class="big" style="font-size:18px">${prep}% gata</div></div></div>
+    </div>
+    <div class="study-main">
+      <div class="deck glass"><div class="confetti" id="confetti"></div>${deck}</div>
+      <div class="quiz glass"><h3>Quiz rapid <span>${s.quiz.length ? Math.min(s.qi + 1, s.quiz.length) + "/" + s.quiz.length : ""}</span></h3>${quiz}</div>
+    </div>`;
+}
+
+function burst() {
+  const box = $("confetti"); if (!box || reduceMotion) return;
+  const colors = ["#8b5cf6", "#22d3ee", "#f472b6", "#fbbf24", "#34d399"];
+  box.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${4 + i * 4.3}%;background:${colors[i % 5]};animation-delay:${(i % 6) * 40}ms"></i>`).join("");
+}
+function grade(kind) {
+  const s = study, id = s.queue.shift(); if (id === undefined) return;
+  if (kind === "know") { s.known.add(id); s.hard.delete(id); }
+  else if (kind === "hard") { s.hard.add(id); s.queue.push(id); }
+  else { s.queue.splice(Math.min(2, s.queue.length), 0, id); }
+  s.flipped = false; renderStudy(); if (kind === "know") burst();
+}
+$("studyBody").addEventListener("click", (e) => {
+  if (!study) return;
+  const s = study;
+  if (e.target.closest("#flipCard")) { s.flipped = !s.flipped; $("card3d").classList.toggle("flipped", s.flipped); $("card3d").classList.remove("enter"); return; }
+  const g = e.target.closest("[data-grade]"); if (g) { grade(g.dataset.grade); return; }
+  const d = e.target.closest("[data-deck]");
+  if (d) { s.queue = d.dataset.deck === "hard" ? [...s.hard] : s.cards.map((c) => c.id); if (d.dataset.deck === "all") s.known.clear(); s.flipped = false; renderStudy(); return; }
+  const o = e.target.closest("[data-opt]");
+  if (o && s.picked === null) {
+    s.picked = +o.dataset.opt;
+    if (s.picked === s.quiz[s.qi].answer) { s.correct++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
+    renderStudy(false); if (s.picked === s.quiz[s.qi].answer) burst(); return;
+  }
+  if (e.target.closest("#nextQ")) { s.qi++; s.picked = null; renderStudy(false); return; }
+  if (e.target.closest("#redoQuiz")) { s.qi = 0; s.picked = null; s.correct = 0; s.streak = 0; renderStudy(false); }
+});
+document.addEventListener("keydown", (e) => {
+  if ($("study").classList.contains("hidden") || !study || !study.queue.length) return;
+  if (e.target.closest("input, textarea")) return;
+  if (e.key === " ") { e.preventDefault(); $("flipCard")?.click(); }
+  else if (e.key === "1") grade("again"); else if (e.key === "2") grade("hard"); else if (e.key === "3") grade("know");
+});
 
 /* ================= Boot ================= */
 if (token) showApp().catch(() => logout());
