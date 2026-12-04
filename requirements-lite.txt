@@ -1,0 +1,25 @@
+# Varianta ușoară pentru găzduiri gratuite (512 MB RAM): fără PyTorch / sentence-transformers.
+# Embeddings cu EMBEDDING_BACKEND=lite (onnxruntime + sentencepiece), PDF-uri procesate în API.
+fastapi==0.165.0
+# 1.46 are o incompatibilitate cu telemetria FastAPI (TypeError la get_logger)
+opentelemetry-api<1.46
+opentelemetry-sdk<1.46
+uvicorn[standard]==0.55.0
+python-multipart==0.0.34
+pydantic==2.14.4
+email-validator==2.4.0
+SQLAlchemy[asyncio]==2.1.9
+asyncpg==0.32.0
+psycopg2-binary==2.9.13
+pgvector==0.5.1
+celery==5.7.0
+redis==8.2.0
+pymupdf==2.2
+onnxruntime
+sentencepiece
+numpy
+huggingface_hub
+bcrypt==5.0.0
+PyJWT==2.15.1
+anthropic==2.14.0
+httpx==0.29.0
