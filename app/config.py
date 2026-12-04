@@ -66,10 +66,11 @@ OLLAMA_KEEP_ALIVE = os.getenv("OLLAMA_KEEP_ALIVE", "30m")
 
 # API-uri compatibile OpenAI (Groq, OpenRouter, Together etc.)
 GROQ_BASE_URL = "https://api.groq.com/openai/v1"
-OPENAI_BASE_URL = os.getenv(
-    "OPENAI_BASE_URL", GROQ_BASE_URL if LLM_PROVIDER == "groq" else "https://api.openai.com/v1"
+# `or`: docker compose trimite variabilele nesetate ca șir gol, care trebuie tratat ca lipsă.
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL") or (
+    GROQ_BASE_URL if LLM_PROVIDER == "groq" else "https://api.openai.com/v1"
 )
 OPENAI_API_KEY = os.getenv("GROQ_API_KEY") if LLM_PROVIDER == "groq" else os.getenv("OPENAI_API_KEY")
-OPENAI_MODEL = os.getenv(
-    "OPENAI_MODEL", "llama-3.3-70b-versatile" if LLM_PROVIDER == "groq" else "gpt-4o-mini"
+OPENAI_MODEL = os.getenv("OPENAI_MODEL") or (
+    "llama-3.3-70b-versatile" if LLM_PROVIDER == "groq" else "gpt-4o-mini"
 )
