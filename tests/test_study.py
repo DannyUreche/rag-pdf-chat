@@ -108,7 +108,7 @@ def test_generate_test_retries_once_after_invalid_json(monkeypatch):
     from app import study
 
     replies = iter(["nu e JSON", json.dumps({"questions": [
-        {"question": "Q?", "options": ["a", "b", "c", "d"], "answer": 1, "source": 1}]})])
+        {"question": "Q?", "options": ["a", "b", "c", "d"], "answer": 1, "source": 1}]}), "corectura nu e JSON"])
     calls = []
 
     async def fake_complete(messages, system, json_mode=False):
@@ -122,7 +122,7 @@ def test_generate_test_retries_once_after_invalid_json(monkeypatch):
     monkeypatch.setattr(study.rag, "complete", fake_complete)
     monkeypatch.setattr(study, "pick_excerpts", fake_excerpts)
     questions = asyncio.run(study.generate_test(None, "u1", None, "usor", 5))
-    assert len(calls) == 2 and "EASY" in calls[0]
+    assert len(calls) == 3 and "EASY" in calls[0] and "proofreader" in calls[2]
     assert questions[0].options[questions[0].answer] == "b"
 
 
@@ -131,3 +131,28 @@ def test_explanations_drop_excerpt_references():
 
     assert _strip_refs("Exerptul [1] specifică clar că contractul ține 12 luni.") == "Contractul ține 12 luni."
     assert _strip_refs("Preavizul este de 30 de zile [2][3].") == "Preavizul este de 30 de zile."
+
+
+def test_proofread_fixes_language_but_never_moves_options(monkeypatch):
+    import asyncio
+
+    from app import study
+    from app.schemas import QuizQuestion
+
+    original = [
+        QuizQuestion(question="Câte iezi avea capra?", options=["cinci", "trei", "patru", "doi"], answer=1),
+        QuizQuestion(question="Unde s-a ascuns iedul?", options=["în horn", "în casă", "în groapă", "în pădure"], answer=0),
+    ]
+
+    async def fake_complete(messages, system, json_mode=False):
+        return json.dumps({"questions": [
+            {"question": "Câți iezi avea capra?", "options": ["cinci", "trei", "patru", "doi"], "explanation": "Avea trei iezi [1]."},
+            # opțiunile mutate: corectura e refuzată, rămâne originalul
+            {"question": "Unde s-a ascuns iedul cel mic?", "options": ["în pădure", "în casă", "în groapă", "în horn"], "explanation": ""},
+        ]}, ensure_ascii=False)
+
+    monkeypatch.setattr(study.rag, "complete", fake_complete)
+    fixed = asyncio.run(study.proofread(original))
+    assert fixed[0].question == "Câți iezi avea capra?" and fixed[0].answer == 1
+    assert fixed[0].explanation == "Avea trei iezi."
+    assert fixed[1] == original[1]
