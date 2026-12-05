@@ -325,6 +325,119 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .hit { padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(34,211,238,.3); background: rgba(34,211,238,.08); color: #a5f3fc; animation: hitIn .4s var(--ease) both; }
 @keyframes hitIn { from { opacity: 0; transform: translateY(5px) scale(.95); } }
 
+/* ---------- Sidebar tabs + saved conversations ---------- */
+.workspace { grid-template-columns: 320px minmax(0, 1fr); }
+.workspace.viewing { grid-template-columns: 300px minmax(0, 1fr) minmax(380px, 40%); }
+.side-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--border); flex: none; }
+.side-tabs .ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--grad); box-shadow: 0 8px 24px -10px rgba(139,92,246,.9); transition: transform .35s var(--ease); }
+.side-tabs[data-tab="docs"] .ind { transform: translateX(100%); }
+.side-tabs button { position: relative; z-index: 1; border: 0; background: none; color: var(--muted); padding: 9px 8px; font: inherit; font-size: 13px; font-weight: 600; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; transition: color .25s; }
+.side-tabs button[aria-selected="true"] { color: #fff; }
+.side-tabs .badge { font: 600 10.5px var(--mono); padding: 1px 6px; border-radius: 99px; background: rgba(255,255,255,.16); }
+.side-tabs .badge:empty { display: none; }
+.side-panel { display: flex; flex-direction: column; gap: 14px; min-height: 0; flex: 1; animation: panelIn .35s var(--ease); }
+@keyframes panelIn { from { opacity: 0; transform: translateY(6px); } }
+.new-chat { width: 100%; padding: 12px; font-size: 14px; justify-content: center; }
+.conv-search { position: relative; }
+.conv-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+.conv-search input { width: 100%; padding: 10px 12px 10px 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; outline: none; transition: border-color .2s; }
+.conv-search input:focus { border-color: rgba(139,92,246,.55); }
+.convs { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; margin: 0 -6px; padding: 2px 6px 8px; }
+.convs::-webkit-scrollbar { width: 8px; } .convs::-webkit-scrollbar-thumb { background: rgba(255,255,255,.08); border-radius: 8px; }
+.conv-group { font: 600 10.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin: 12px 6px 4px; }
+.conv-group:first-child { margin-top: 2px; }
+.conv { position: relative; padding: 10px 40px 10px 14px; border-radius: 13px; border: 1px solid transparent; cursor: pointer; transition: background .2s, border-color .2s, transform .2s; animation: docIn .4s var(--ease) both; }
+.conv:hover { background: var(--surface-2); border-color: var(--border); transform: translateX(2px); }
+.conv.active { background: linear-gradient(135deg, rgba(139,92,246,.2), rgba(34,211,238,.06)); border-color: rgba(139,92,246,.45); box-shadow: inset 3px 0 0 var(--violet), 0 10px 30px -18px rgba(139,92,246,.9); }
+.conv .ct { font-size: 13.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conv .cm { font-size: 11.5px; color: var(--faint); margin-top: 3px; display: flex; gap: 6px; align-items: center; white-space: nowrap; overflow: hidden; }
+.conv .cm .pd { flex: none; font: 600 8px var(--mono); color: #fff; background: #ef4444; padding: 1px 3px; border-radius: 3px; }
+.conv .cm .nm { overflow: hidden; text-overflow: ellipsis; }
+.conv .icon-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; width: 30px; height: 30px; }
+.conv:hover .icon-btn, .conv:focus-within .icon-btn { opacity: 1; }
+.empty-convs { text-align: center; color: var(--faint); font-size: 13.5px; padding: 34px 12px; line-height: 1.6; }
+.empty-convs .bub { width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 18px 18px 18px 6px; background: linear-gradient(135deg, rgba(139,92,246,.35), rgba(34,211,238,.2)); border: 1px solid rgba(139,92,246,.4); display: grid; place-items: center; animation: floaty 3s ease-in-out infinite; }
+@keyframes floaty { 50% { transform: translateY(-6px) rotate(-4deg); } }
+
+/* ---------- Chat header ---------- */
+.chat { grid-template-rows: auto minmax(0, 1fr) auto; }
+.chat-head { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 12px clamp(16px, 3vw, 30px); border-bottom: 1px solid var(--border); background: rgba(7,7,13,.4); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); flex-wrap: wrap; }
+.chat-head:empty { display: none; }
+.ch-title { display: flex; align-items: center; gap: 10px; min-width: 0; font-size: 15px; }
+.ch-title b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 36vw; letter-spacing: -.01em; }
+.ch-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--grad); box-shadow: 0 0 14px rgba(139,92,246,.95); flex: none; }
+.saved { font: 500 10.5px var(--mono); color: var(--ok); border: 1px solid rgba(52,211,153,.35); padding: 2px 8px; border-radius: 99px; white-space: nowrap; }
+.ch-docs { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.ch-docs .lbl { font-size: 12px; color: var(--faint); }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 4px 9px; border-radius: 8px; background: var(--surface-2); border: 1px solid var(--border); max-width: 220px; color: #dcdaf0; }
+.chip span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .pd, .vf .pd { flex: none; font: 600 8.5px var(--mono); color: #fff; background: #ef4444; padding: 1px 4px; border-radius: 3px; }
+.chip.all { background: rgba(139,92,246,.14); border-color: rgba(139,92,246,.35); color: #ddd6fe; }
+.ch-change { border: 1px dashed var(--border-strong); background: none; color: #c4b5fd; font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 8px; cursor: pointer; transition: .2s; }
+.ch-change:hover { border-color: rgba(139,92,246,.7); color: #fff; }
+
+/* composer: animated gradient ring when focused */
+@property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
+.box::before { content: ""; position: absolute; inset: -1px; border-radius: 21px; padding: 1.5px; background: conic-gradient(from var(--ang), transparent 0deg, rgba(139,92,246,.95) 70deg, rgba(34,211,238,.95) 140deg, transparent 200deg); -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; opacity: 0; transition: opacity .35s; pointer-events: none; animation: spinAng 3.5s linear infinite; }
+.box:focus-within::before { opacity: 1; }
+@keyframes spinAng { to { --ang: 360deg; } }
+
+/* source cards open the PDF */
+.src { cursor: pointer; }
+.src .open-pdf { display: flex; align-items: center; gap: 5px; margin-top: 8px; font: 600 11px var(--mono); color: #fde68a; opacity: .75; transition: opacity .2s; }
+.src:hover .open-pdf, .src.viewing .open-pdf { opacity: 1; }
+.src.viewing { border-color: rgba(250,204,21,.7); box-shadow: 0 0 0 3px rgba(250,204,21,.14); }
+
+/* ---------- New-conversation picker ---------- */
+.modal { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 20px; background: rgba(4,4,10,.62); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); animation: fadeIn .2s ease; }
+@keyframes fadeIn { from { opacity: 0; } }
+.modal-card { width: min(560px, 100%); max-height: 86vh; display: flex; flex-direction: column; padding: 26px; border-radius: 22px; animation: popIn .4s var(--ease); }
+@keyframes popIn { from { opacity: 0; transform: translateY(16px) scale(.96); } }
+.modal-card h3 { margin: 0 0 6px; font-size: 24px; letter-spacing: -.03em; font-weight: 600; }
+.modal-card h3 em { font-family: var(--serif); font-weight: 400; background: linear-gradient(100deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.modal-card > p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+.pick-list { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 0 -4px; padding: 2px 4px; }
+.pick { display: flex; align-items: center; gap: 12px; text-align: left; padding: 11px 12px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: .2s var(--ease); animation: docIn .35s var(--ease) both; }
+.pick:hover { border-color: var(--border-strong); background: var(--surface-2); transform: translateY(-1px); }
+.pick.on { border-color: rgba(139,92,246,.75); background: rgba(139,92,246,.13); box-shadow: 0 0 0 3px rgba(139,92,246,.12); }
+.pick .pf { flex: none; width: 32px; height: 40px; border-radius: 6px; background: linear-gradient(160deg, #2a2840, #1a1928); border: 1px solid var(--border-strong); display: grid; place-items: end center; padding-bottom: 5px; }
+.pick .pf b { font: 600 8px var(--mono); color: #fff; background: #ef4444; padding: 1px 3px; border-radius: 3px; }
+.pick .pa { flex: none; width: 34px; height: 34px; border-radius: 10px; background: var(--grad); display: grid; place-items: center; }
+.pick .pi { flex: 1; min-width: 0; }
+.pick .pi b { display: block; font-weight: 500; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pick .pi small { color: var(--faint); font-size: 12px; }
+.pick .tick { width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid var(--border-strong); display: grid; place-items: center; flex: none; transition: .2s var(--ease); }
+.pick.on .tick { background: var(--grad); border-color: transparent; transform: scale(1.08); }
+.pick .tick svg { opacity: 0; transition: opacity .2s; } .pick.on .tick svg { opacity: 1; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+
+/* ---------- PDF viewer (right) ---------- */
+.viewer { border-left: 1px solid var(--border); background: rgba(9,9,16,.72); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); display: flex; flex-direction: column; min-height: 0; min-width: 0; animation: slideIn .45s var(--ease); }
+@keyframes slideIn { from { opacity: 0; transform: translateX(40px); } }
+.viewer-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px 10px 16px; border-bottom: 1px solid var(--border); }
+.vf { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13.5px; }
+.vf b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vnav { display: flex; align-items: center; gap: 2px; font: 500 12px var(--mono); color: var(--muted); flex: none; }
+.vnav .icon-btn { width: 32px; height: 32px; }
+.vnav .icon-btn:disabled { opacity: .3; cursor: default; }
+.vnav .pg { padding: 0 6px; min-width: 54px; text-align: center; }
+.viewer-body { flex: 1; overflow: auto; padding: 18px; }
+.viewer-body.loading .page-wrap { opacity: .4; filter: blur(2px); }
+.page-wrap { position: relative; width: 100%; border-radius: 6px; overflow: hidden; background: #fff; box-shadow: 0 30px 70px -24px rgba(0,0,0,.85), 0 0 0 1px rgba(255,255,255,.06); transition: opacity .25s, filter .25s; }
+.page-wrap img { display: block; width: 100%; height: auto; }
+.hl-layer { position: absolute; inset: 0; pointer-events: none; }
+.hl-layer i { position: absolute; background: rgba(253,224,71,.5); mix-blend-mode: multiply; box-shadow: inset 0 -2px 0 #eab308; border-radius: 2px; transform-origin: left center; animation: marker .55s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes marker { from { transform: scaleX(0); } }
+.viewer-foot { padding: 12px 16px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--muted); line-height: 1.55; max-height: 140px; overflow: auto; }
+.viewer-foot:empty { display: none; }
+.viewer-foot b { display: flex; align-items: center; gap: 6px; color: #fde68a; font: 600 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 5px; }
+.viewer-foot b::before { content: ""; width: 14px; height: 6px; border-radius: 2px; background: rgba(253,224,71,.8); }
+@media (max-width: 1250px) {
+  .workspace.viewing { grid-template-columns: 300px minmax(0, 1fr); }
+  .viewer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); z-index: 65; box-shadow: -30px 0 90px rgba(0,0,0,.7); }
+}
+@media (max-width: 860px) { .workspace, .workspace.viewing { grid-template-columns: 1fr; } }
+
 /* ---------- Study mode ---------- */
 .study-btn { background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.45); color: #e4dcff; }
 .study-btn:hover { background: rgba(139,92,246,.24); border-color: rgba(139,92,246,.7); }
@@ -548,8 +661,19 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
     </div>
   </header>
 
-  <div class="workspace">
+  <div class="workspace" id="workspace">
     <aside class="sidebar">
+      <div class="side-tabs" id="sideTabs" data-tab="chats" role="tablist">
+        <span class="ind"></span>
+        <button type="button" role="tab" aria-selected="true" data-tab="chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Conversații <span class="badge" id="convBadge"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg>Documente <span class="badge" id="docBadge"></span></button>
+      </div>
+      <div class="side-panel" id="panelChats">
+        <button class="btn btn-primary new-chat" id="newChatSide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă</button>
+        <div class="conv-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="convSearch" type="search" placeholder="Caută în conversații…" aria-label="Caută în conversații"></div>
+        <div class="convs" id="convs"></div>
+      </div>
+      <div class="side-panel hidden" id="panelDocs">
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Încarcă PDF">
         <svg class="border" aria-hidden="true"><rect x="1" y="1" rx="15" ry="15"/></svg>
         <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
@@ -567,10 +691,12 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 
       <div class="side-title"><h3>Biblioteca ta</h3><span class="count" id="selCount"></span></div>
       <div class="docs" id="docs"></div>
-      <div class="side-foot">Apasă pe un document ca să cauți doar în el. Fără selecție, căutăm în toate.</div>
+      <div class="side-foot">Apasă pe un document ca să cauți doar în el în conversația curentă. Fără selecție, căutăm în toate.</div>
+      </div>
     </aside>
 
     <main class="chat">
+      <div class="chat-head" id="chatHead"></div>
       <div class="messages" id="messages"></div>
       <div class="composer">
         <div class="composer-inner">
@@ -592,6 +718,21 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
         </div>
       </div>
     </main>
+
+    <aside class="viewer hidden" id="viewer" aria-label="Previzualizare PDF">
+      <div class="viewer-head">
+        <div class="vf"><span class="pd">PDF</span><b id="vName"></b></div>
+        <div class="vnav">
+          <button class="icon-btn" id="vPrev" title="Pagina anterioară" aria-label="Pagina anterioară"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <span class="pg" id="vPage">1 / 1</span>
+          <button class="icon-btn" id="vNext" title="Pagina următoare" aria-label="Pagina următoare"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="icon-btn" id="vOpen" title="Deschide PDF-ul întreg" aria-label="Deschide PDF-ul întreg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></button>
+          <button class="icon-btn" id="vClose" title="Închide" aria-label="Închide previzualizarea"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="viewer-body" id="vBody"><div class="page-wrap" id="vWrap"><img id="vImg" alt="Pagina din PDF"><div class="hl-layer" id="vHl"></div></div></div>
+      <div class="viewer-foot" id="vFoot"></div>
+    </aside>
   </div>
 
   <div id="study" class="hidden" aria-label="Mod studiu">
@@ -611,6 +752,14 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 
 <div id="toasts" aria-live="polite"></div>
 <div id="tip" class="glass" role="tooltip"></div>
+<div class="modal hidden" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="modal-card glass">
+    <h3 id="pickTitle">Despre ce <em>vorbim</em>?</h3>
+    <p id="pickSub">Alege PDF-ul (sau mai multe) pentru conversația nouă. Răspunsurile vor veni doar din ele.</p>
+    <div class="pick-list" id="pickList"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="pickCancel" type="button">Renunță</button><button class="btn btn-primary" id="pickGo" type="button">Începe conversația</button></div>
+  </div>
+</div>
 
 <script>
 const $ = (id) => document.getElementById(id);
@@ -618,6 +767,7 @@ const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").match
 const ICON_SPARK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>';
 let token = null, history = [], pollTimer = null, busy = false, authMode = "login";
 let docsCache = [], seenDocs = new Set(), lastStatus = new Map(), selected = new Set();
+let currentConv = null, convs = [];
 try { token = localStorage.getItem("token"); } catch (_) {}
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -817,7 +967,7 @@ $("authForm").onsubmit = async (e) => {
 };
 
 function logout() {
-  token = null; history = []; selected.clear(); seenDocs.clear(); lastStatus.clear();
+  token = null; history = []; selected.clear(); seenDocs.clear(); lastStatus.clear(); currentConv = null; convs = []; closeViewer();
   try { localStorage.removeItem("token"); } catch (_) {}
   clearTimeout(pollTimer);
   document.body.classList.remove("in-app");
@@ -834,7 +984,7 @@ async function showApp() {
   demoRunning = false;
   $("landing").classList.add("hidden"); $("app").classList.remove("hidden");
   document.body.classList.add("in-app");
-  await loadDocs(true);
+  await Promise.all([loadDocs(true), loadConvs()]);
   resetChat();
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
@@ -897,7 +1047,8 @@ function renderDocs() {
     }).join("");
   }
   docs.forEach((d) => seenDocs.add(d.id));
-  renderScope();
+  $("docBadge").textContent = docs.length || "";
+  renderScope(); renderChatHead(); if (convs.length) renderConvs();
 }
 
 $("docs").addEventListener("click", async (e) => {
@@ -913,7 +1064,7 @@ $("docs").addEventListener("click", async (e) => {
     try { await api(`/documents/${id}/reprocess`, { method: "POST" }); toast("Reprocesare pornită."); loadDocs(); } catch (err) { toast(err.message, "err"); }
     return;
   }
-  if (d && d.status === "completed") { selected.has(id) ? selected.delete(id) : selected.add(id); renderDocs(); }
+  if (d && d.status === "completed") { selected.has(id) ? selected.delete(id) : selected.add(id); renderDocs(); syncConvDocs(); }
 });
 $("docs").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("doc")) { e.preventDefault(); e.target.click(); } });
 
@@ -958,6 +1109,7 @@ async function handleFiles(files) {
   const pdfs = list.filter((f) => /\.pdf$/i.test(f.name));
   if (pdfs.length < list.length) toast("Am ignorat fișierele care nu sunt PDF.", "err");
   if (!pdfs.length) return;
+  setSideTab("docs");
   const results = await Promise.all(pdfs.map(uploadFile));
   if (results.some(Boolean)) { toast(`${results.filter(Boolean).length} fișier(e) încărcat(e). Le indexăm acum…`); loadDocs(); }
 }
@@ -980,7 +1132,7 @@ const SUGGESTIONS = [
   ["Întrebări de examen", "Testează-ți înțelegerea", "Generează 5 întrebări de verificare pe baza documentului, cu răspunsuri."],
 ];
 function resetChat() {
-  history = [];
+  history = []; renderChatHead(); renderConvs();
   $("messages").innerHTML = `<div class="welcome">
     <div class="orb"></div>
     <h2>Ce vrei să <em>afli</em> azi?</h2>
@@ -994,8 +1146,8 @@ $("messages").addEventListener("click", (e) => {
   if (e.target.closest("[data-study]")) { openStudy(); return; }
   const s = e.target.closest(".sugg"); if (s) { ask(s.dataset.q); return; }
   const c = e.target.closest(".cite");
-  if (c) { const card = c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`); if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); card.classList.add("hl", "open"); setTimeout(() => card.classList.remove("hl"), 1400); } return; }
-  const src = e.target.closest(".src"); if (src) { src.classList.toggle("open"); return; }
+  if (c) { const card = c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`); if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); card.classList.add("hl", "open"); setTimeout(() => card.classList.remove("hl"), 1400); showSource(card); } return; }
+  const src = e.target.closest(".src"); if (src) { src.classList.add("open"); showSource(src); return; }
   const cp = e.target.closest("[data-copy]");
   if (cp) { navigator.clipboard?.writeText(cp.closest(".msg").dataset.raw || "").then(() => toast("Copiat în clipboard.")); }
 });
@@ -1040,6 +1192,7 @@ function renderSources(el, sources) {
       <div class="top"><span class="n">${i + 1}</span><span class="f" title="${esc(s.filename)}">${esc(s.filename)}</span></div>
       <div class="pg"><span>${s.page_number ? "pag. " + s.page_number : "—"}</span><span class="score" title="relevanță ${s.score}"><i style="width:${Math.max(4, Math.min(100, s.score * 100))}%"></i></span><span>${Math.round(s.score * 100)}%</span></div>
       <div class="snip">${esc(s.text)}</div>
+      <div class="open-pdf">Vezi în PDF <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
     </button>`).join("")}</div>`;
   el.querySelector(".content").appendChild(box);
 }
@@ -1049,13 +1202,12 @@ async function ask(question) {
   busy = true; updateSend();
   addUser(question);
   const el = addAssistant(), md = el.querySelector(".md"), stage = el.querySelector(".stage");
-  const document_ids = [...selected];
   let answer = "", sources = [], raf = 0;
   const paint = (final) => { md.innerHTML = renderMd(answer); if (!final) { const last = md.lastElementChild || md; last.insertAdjacentHTML("beforeend", '<span class="caret"></span>'); } scrollDown(); };
   try {
     const res = await api("/chat/stream", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ question, history, document_ids: document_ids.length ? document_ids : null }),
+      body: JSON.stringify(currentConv ? { question, conversation_id: currentConv.id } : { question, document_ids: selected.size ? [...selected] : null }),
     });
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
     while (true) {
@@ -1066,7 +1218,11 @@ async function ask(question) {
         const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
         const ev = (raw.match(/^event: (.*)$/m) || [])[1];
         const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "null"])[1]);
-        if (ev === "sources") {
+        if (ev === "conversation") {
+          const fresh = !currentConv; currentConv = data; renderChatHead();
+          if (fresh) { const now = new Date().toISOString(); convs = [{ ...data, created_at: now, updated_at: now }, ...convs.filter((c) => c.id !== data.id)]; renderConvs(); }
+        }
+        else if (ev === "sources") {
           sources = data; el._sources = sources;
           stage.querySelector(".lbl").textContent = sources.length ? `Am găsit ${sources.length} fragmente relevante. Scriu răspunsul…` : "Scriu răspunsul…";
           if (sources.length) el.querySelector(".hits").innerHTML = '<span>↳ căutare în vectori</span>' + sources.map((s, i) =>
@@ -1082,11 +1238,8 @@ async function ask(question) {
     cancelAnimationFrame(raf); stage.remove();
     if (!answer) answer = "_Nu am primit niciun răspuns._";
     paint(true);
-    el.dataset.raw = answer;
-    renderSources(el, sources);
-    el.querySelector(".content").insertAdjacentHTML("beforeend", `<div class="msg-tools"><button class="icon-btn" data-copy title="Copiază" aria-label="Copiază răspunsul"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>`);
-    history.push({ role: "user", content: question }, { role: "assistant", content: answer });
-    history = history.slice(-10);
+    finishAnswer(el, answer, sources);
+    loadConvs();
   } catch (e) {
     stage.remove(); md.innerHTML = `<div class="err-box">${esc(e.message)}</div>`;
   } finally { busy = false; updateSend(); scrollDown(); }
@@ -1142,7 +1295,230 @@ async function onRecStop() {
   finally { mic.classList.remove("busy"); mic.disabled = false; mic.setAttribute("aria-label", "Dictează întrebarea"); mic.title = "Dictează întrebarea (română, engleză sau orice altă limbă)"; }
 }
 $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
-$("newChat").onclick = () => { if (!busy) { resetChat(); q.focus(); } };
+$("newChat").onclick = () => openPicker("new");
+$("newChatSide").onclick = () => openPicker("new");
+
+function finishAnswer(el, answer, sources) {
+  el._sources = sources;
+  el.dataset.raw = answer;
+  renderSources(el, sources);
+  el.querySelector(".content").insertAdjacentHTML("beforeend", `<div class="msg-tools"><button class="icon-btn" data-copy title="Copiază" aria-label="Copiază răspunsul"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>`);
+}
+
+/* ================= Conversații salvate ================= */
+function setSideTab(tab) {
+  $("sideTabs").dataset.tab = tab;
+  document.querySelectorAll("#sideTabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === tab)));
+  $("panelChats").classList.toggle("hidden", tab !== "chats");
+  $("panelDocs").classList.toggle("hidden", tab !== "docs");
+}
+$("sideTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) setSideTab(b.dataset.tab); });
+
+const docName = (id) => docsCache.find((d) => d.id === id)?.filename;
+function docSummary(ids) {
+  if (!ids || !ids.length) return { pdf: false, text: "Toate documentele" };
+  const names = ids.map(docName).filter(Boolean);
+  if (!names.length) return { pdf: true, text: "document șters" };
+  return { pdf: true, text: names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}` };
+}
+function timeAgo(iso) {
+  const d = new Date(iso), s = (Date.now() - d) / 1000;
+  if (s < 60) return "acum";
+  if (s < 3600) return `acum ${Math.floor(s / 60)} min`;
+  if (s < 86400) return `acum ${Math.floor(s / 3600)} h`;
+  return d.toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
+}
+function dayGroup(iso) {
+  const d = new Date(iso), t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
+  return diff <= 0 ? "Azi" : diff === 1 ? "Ieri" : diff < 7 ? "Săptămâna aceasta" : "Mai vechi";
+}
+async function loadConvs() {
+  try { convs = await (await api("/conversations")).json(); } catch (_) { return; }
+  renderConvs();
+}
+function renderConvs() {
+  const box = $("convs"); if (!box) return;
+  $("convBadge").textContent = convs.length || "";
+  const term = $("convSearch").value.trim().toLowerCase();
+  const list = convs.filter((c) => !term || c.title.toLowerCase().includes(term));
+  if (!convs.length) {
+    box.innerHTML = `<div class="empty-convs"><div class="bub"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></div>Nicio conversație încă.<br>Pune o întrebare și o salvez automat aici.</div>`;
+    return;
+  }
+  if (!list.length) { box.innerHTML = '<div class="empty-convs">Nicio conversație nu se potrivește.</div>'; return; }
+  let html = "", last = "";
+  list.forEach((c, i) => {
+    const g = dayGroup(c.updated_at);
+    if (g !== last) { html += `<div class="conv-group">${g}</div>`; last = g; }
+    const sm = docSummary(c.document_ids);
+    html += `<div class="conv ${currentConv?.id === c.id ? "active" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      <div class="ct" title="${esc(c.title)}">${esc(c.title)}</div>
+      <div class="cm">${sm.pdf ? '<span class="pd">PDF</span>' : "✦"}<span class="nm">${esc(sm.text)}</span><span>· ${timeAgo(c.updated_at)}</span></div>
+      <button class="icon-btn danger" data-del-conv title="Șterge conversația" aria-label="Șterge conversația"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+    </div>`;
+  });
+  box.innerHTML = html;
+}
+$("convSearch").addEventListener("input", renderConvs);
+$("convs").addEventListener("click", async (e) => {
+  const item = e.target.closest("[data-conv]"); if (!item) return;
+  const id = item.dataset.conv;
+  if (e.target.closest("[data-del-conv]")) {
+    if (!confirm("Ștergi conversația? Mesajele ei se pierd definitiv.")) return;
+    try {
+      await api("/conversations/" + id, { method: "DELETE" });
+      convs = convs.filter((c) => c.id !== id);
+      if (currentConv?.id === id) { currentConv = null; selected.clear(); renderDocs(); resetChat(); } else renderConvs();
+      toast("Conversație ștearsă.");
+    } catch (err) { toast(err.message, "err"); }
+    return;
+  }
+  openConv(id);
+});
+$("convs").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-conv]")) { e.preventDefault(); openConv(e.target.dataset.conv); } });
+
+async function openConv(id) {
+  if (busy) return;
+  try {
+    const c = await (await api("/conversations/" + id)).json();
+    currentConv = c;
+    selected.clear(); (c.document_ids || []).forEach((d) => { if (docName(d)) selected.add(d); });
+    renderDocs();
+    $("messages").innerHTML = "";
+    for (const m of c.messages) {
+      if (m.role === "user") { addUser(m.content); continue; }
+      const el = document.createElement("div"); el.className = "msg assistant";
+      el.innerHTML = `<div class="av">${ICON_SPARK}</div><div class="content"><div class="md"></div></div>`;
+      $("messages").appendChild(el);
+      el.querySelector(".md").innerHTML = renderMd(m.content);
+      finishAnswer(el, m.content, m.sources || []);
+    }
+    if (!c.messages.length) resetChat();
+    renderChatHead(); renderConvs(); scrollDown(); q.focus();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+function renderChatHead() {
+  const head = $("chatHead"); if (!head) return;
+  if (!docsCache.some((d) => d.status === "completed")) { head.innerHTML = ""; return; }
+  const ids = currentConv ? currentConv.document_ids : (selected.size ? [...selected] : null);
+  const chips = ids && ids.length
+    ? ids.map((id) => `<span class="chip"><span class="pd">PDF</span><span title="${esc(docName(id) || "document șters")}">${esc(docName(id) || "document șters")}</span></span>`).join("")
+    : '<span class="chip all"><span>✦ Toate documentele</span></span>';
+  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span><b title="${esc(currentConv?.title || "")}">${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span>' : ""}</div>
+    <div class="ch-docs"><span class="lbl">Vorbești cu</span>${chips}<button class="ch-change" id="changeDocs" type="button">schimbă</button></div>`;
+  $("changeDocs").onclick = () => openPicker("change");
+}
+async function syncConvDocs() {
+  if (!currentConv) return;
+  try {
+    const body = selected.size ? { document_ids: [...selected] } : { all_documents: true };
+    currentConv = await (await api("/conversations/" + currentConv.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    convs = convs.map((c) => (c.id === currentConv.id ? currentConv : c));
+    renderChatHead(); renderConvs();
+  } catch (err) { toast(err.message, "err"); }
+}
+
+/* ---- alegerea PDF-urilor pentru o conversație ---- */
+let pickMode = "new", picked = new Set();
+function openPicker(mode) {
+  if (busy) return;
+  const ready = docsCache.filter((d) => d.status === "completed");
+  if (!ready.length) { toast("Încarcă mai întâi un PDF și așteaptă să apară „gata”.", "err"); setSideTab("docs"); return; }
+  pickMode = mode;
+  picked = new Set(mode === "change" ? [...selected] : ready.length === 1 ? [ready[0].id] : []);
+  $("pickTitle").innerHTML = mode === "new" ? "Despre ce <em>vorbim</em>?" : "Schimbă <em>documentele</em>";
+  $("pickSub").textContent = mode === "new" ? "Alege PDF-ul (sau mai multe) pentru conversația nouă. Răspunsurile vor veni doar din ele." : "Alege în ce documente caut de acum înainte în această conversație.";
+  $("pickGo").textContent = mode === "new" ? "Începe conversația" : "Salvează";
+  renderPicker();
+  $("picker").classList.remove("hidden");
+  setTimeout(() => $("pickList").querySelector(".pick")?.focus(), 50);
+}
+function renderPicker() {
+  const ready = docsCache.filter((d) => d.status === "completed");
+  const tick = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
+  $("pickList").innerHTML = (ready.length > 1 ? `<button type="button" class="pick ${picked.size ? "" : "on"}" data-pick="*"><span class="pa"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></span><span class="pi"><b>Toate documentele</b><small>Caut în toate cele ${ready.length} PDF-uri</small></span>${tick}</button>` : "")
+    + ready.map((d, i) => `<button type="button" class="pick ${picked.has(d.id) ? "on" : ""}" data-pick="${esc(d.id)}" style="animation-delay:${(i + 1) * 40}ms"><span class="pf"><b>PDF</b></span><span class="pi"><b title="${esc(d.filename)}">${esc(d.filename)}</b><small>${fmt(d.num_pages)} pagini · ${fmt(d.num_chunks)} fragmente</small></span>${tick}</button>`).join("");
+}
+$("pickList").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pick]"); if (!b) return;
+  const id = b.dataset.pick;
+  if (id === "*") picked.clear(); else picked.has(id) ? picked.delete(id) : picked.add(id);
+  renderPicker();
+  $("pickList").querySelector(`[data-pick="${CSS.escape(id)}"]`)?.focus();
+});
+const closePicker = () => $("picker").classList.add("hidden");
+$("pickCancel").onclick = closePicker;
+$("picker").addEventListener("click", (e) => { if (e.target.id === "picker") closePicker(); });
+$("pickGo").onclick = () => {
+  selected.clear(); picked.forEach((id) => selected.add(id));
+  closePicker();
+  if (pickMode === "new") { currentConv = null; renderDocs(); resetChat(); setSideTab("chats"); q.focus(); }
+  else { renderDocs(); syncConvDocs(); }
+};
+
+/* ================= PDF în dreapta, cu fragmentul evidențiat ================= */
+const viewer = { doc: null, name: "", page: 1, count: 1, chunk: null, srcPage: 1, quote: "", url: null, seq: 0 };
+function showSource(card) {
+  const src = card.closest(".msg")?._sources?.[+card.dataset.n - 1]; if (!src) return;
+  document.querySelectorAll(".src.viewing").forEach((x) => x.classList.remove("viewing"));
+  card.classList.add("viewing");
+  openViewer(src);
+}
+async function openViewer(src) {
+  if (!src?.document_id) return;
+  Object.assign(viewer, { doc: src.document_id, name: src.filename, chunk: src.chunk_id, srcPage: src.page_number || 1, quote: src.text || "" });
+  $("vName").textContent = src.filename;
+  $("vName").title = src.filename;
+  $("viewer").classList.remove("hidden"); $("workspace").classList.add("viewing");
+  await showPage(viewer.srcPage);
+}
+async function showPage(n) {
+  const my = ++viewer.seq, onSource = n === viewer.srcPage && viewer.chunk;
+  $("vBody").classList.add("loading");
+  try {
+    const [hl, blob] = await Promise.all([
+      api(`/documents/${viewer.doc}/pages/${n}/highlights` + (onSource ? `?chunk_id=${encodeURIComponent(viewer.chunk)}` : "")).then((r) => r.json()),
+      api(`/documents/${viewer.doc}/pages/${n}/image`).then((r) => r.blob()),
+    ]);
+    if (my !== viewer.seq) return;
+    if (viewer.url) URL.revokeObjectURL(viewer.url);
+    viewer.url = URL.createObjectURL(blob); viewer.page = n; viewer.count = hl.page_count;
+    $("vImg").src = viewer.url;
+    $("vWrap").style.aspectRatio = `${hl.width} / ${hl.height}`;
+    $("vHl").innerHTML = hl.rects.map((r, i) => `<i style="left:${r[0] * 100}%;top:${r[1] * 100}%;width:${(r[2] - r[0]) * 100}%;height:${(r[3] - r[1]) * 100}%;animation-delay:${150 + i * 70}ms"></i>`).join("");
+    $("vPage").textContent = `${n} / ${hl.page_count}`;
+    $("vPrev").disabled = n <= 1; $("vNext").disabled = n >= hl.page_count;
+    $("vFoot").innerHTML = onSource ? `<b>Fragmentul citat${hl.rects.length ? "" : " · nu l-am putut localiza exact pe pagină"}</b>${esc(viewer.quote.slice(0, 320))}${viewer.quote.length > 320 ? "…" : ""}` : "";
+    requestAnimationFrame(() => {
+      const first = $("vHl").firstElementChild, body = $("vBody");
+      body.scrollTo({ top: first ? Math.max(0, $("vWrap").offsetTop + first.offsetTop - 90) : 0, behavior: "smooth" });
+    });
+  } catch (err) { if (my === viewer.seq) toast(err.message, "err"); }
+  finally { if (my === viewer.seq) $("vBody").classList.remove("loading"); }
+}
+function closeViewer() {
+  $("viewer").classList.add("hidden"); $("workspace").classList.remove("viewing");
+  document.querySelectorAll(".src.viewing").forEach((x) => x.classList.remove("viewing"));
+  if (viewer.url) { URL.revokeObjectURL(viewer.url); viewer.url = null; }
+  viewer.seq++;
+}
+$("vPrev").onclick = () => viewer.page > 1 && showPage(viewer.page - 1);
+$("vNext").onclick = () => viewer.page < viewer.count && showPage(viewer.page + 1);
+$("vClose").onclick = closeViewer;
+$("vOpen").onclick = async () => {
+  try {
+    const blob = await (await api(`/documents/${viewer.doc}/file`)).blob();
+    window.open(URL.createObjectURL(blob) + `#page=${viewer.page}`, "_blank", "noopener");
+  } catch (err) { toast(err.message, "err"); }
+};
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return;
+  if (!$("picker").classList.contains("hidden")) closePicker();
+  else if (!$("viewer").classList.contains("hidden")) closeViewer();
+});
+
 
 
 /* ================= Study mode (flashcards + quiz) ================= */
