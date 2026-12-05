@@ -386,6 +386,11 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .src { cursor: pointer; }
 .src .open-pdf { display: flex; align-items: center; gap: 5px; margin-top: 8px; font: 600 11px var(--mono); color: #fde68a; opacity: .75; transition: opacity .2s; }
 .src:hover .open-pdf, .src.viewing .open-pdf { opacity: 1; }
+.sources:not(.all) .src.extra { display: none; }
+.sources:not(.all) .src.best { flex-basis: min(420px, 100%); }
+.sources.all .src { animation: hitIn .35s var(--ease) both; }
+.more-src { order: 3; border: 1px solid var(--border-strong); background: var(--surface); color: #c4b5fd; font: 600 11px var(--mono); letter-spacing: .04em; text-transform: none; padding: 3px 9px; border-radius: 99px; cursor: pointer; transition: .2s; }
+.more-src:hover { border-color: rgba(139,92,246,.7); color: #fff; }
 .src.viewing { border-color: rgba(250,204,21,.7); box-shadow: 0 0 0 3px rgba(250,204,21,.14); }
 
 /* ---------- New-conversation picker ---------- */
@@ -1146,7 +1151,8 @@ $("messages").addEventListener("click", (e) => {
   if (e.target.closest("[data-study]")) { openStudy(); return; }
   const s = e.target.closest(".sugg"); if (s) { ask(s.dataset.q); return; }
   const c = e.target.closest(".cite");
-  if (c) { const card = c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`); if (card) { card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); card.classList.add("hl", "open"); setTimeout(() => card.classList.remove("hl"), 1400); showSource(card); } return; }
+  const more = e.target.closest("[data-more]"); if (more) { revealSources(more.closest(".sources")); return; }
+  if (c) { const card = c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`); if (card) { if (card.classList.contains("extra")) revealSources(card.closest(".sources")); card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); card.classList.add("hl", "open"); setTimeout(() => card.classList.remove("hl"), 1400); showSource(card); } return; }
   const src = e.target.closest(".src"); if (src) { src.classList.add("open"); showSource(src); return; }
   const cp = e.target.closest("[data-copy]");
   if (cp) { navigator.clipboard?.writeText(cp.closest(".msg").dataset.raw || "").then(() => toast("Copiat în clipboard.")); }
@@ -1184,17 +1190,32 @@ function addAssistant() {
   $("messages").appendChild(el); scrollDown();
   return el;
 }
-function renderSources(el, sources) {
+// Cereri explicite de surse: atunci le afișăm pe toate, altfel doar pe cea mai bună.
+const WANTS_SOURCES = /\b(surse(le)?|sursa|referin[tț]e(le)?|cit[aă]ri(le)?|sources?|references?|citations?)\b/i;
+function bestSource(answer, sources) {
+  // Cea mai relevantă dintre sursele citate în răspuns; dacă nu citează nimic, cea cu scorul cel mai mare.
+  const cited = [...new Set([...String(answer).matchAll(/[\[【](\d{1,2})[\]】]/g)].map((m) => +m[1]))].filter((n) => n >= 1 && n <= sources.length);
+  const pool = cited.length ? cited : sources.map((_, i) => i + 1);
+  return pool.reduce((a, b) => ((sources[b - 1].score || 0) > (sources[a - 1].score || 0) ? b : a));
+}
+function renderSources(el, sources, question = "") {
   if (!sources.length) return;
-  const box = document.createElement("div"); box.className = "sources";
-  box.innerHTML = `<div class="sources-head">Surse · ${sources.length}</div><div class="src-list">${sources.map((s, i) => `
-    <button class="src" data-n="${i + 1}" type="button">
+  const all = WANTS_SOURCES.test(question), best = bestSource(el.dataset.raw || "", sources), hidden = all ? 0 : sources.length - 1;
+  const box = document.createElement("div"); box.className = "sources" + (all ? " all" : "");
+  box.innerHTML = `<div class="sources-head">${all ? `Surse · ${sources.length}` : "Sursa principală"}${hidden ? `<button type="button" class="more-src" data-more>+ încă ${hidden} ${hidden === 1 ? "sursă" : "surse"}</button>` : ""}</div><div class="src-list">${sources.map((s, i) => `
+    <button class="src ${i + 1 === best ? "best" : "extra"}" data-n="${i + 1}" type="button">
       <div class="top"><span class="n">${i + 1}</span><span class="f" title="${esc(s.filename)}">${esc(s.filename)}</span></div>
       <div class="pg"><span>${s.page_number ? "pag. " + s.page_number : "—"}</span><span class="score" title="relevanță ${s.score}"><i style="width:${Math.max(4, Math.min(100, s.score * 100))}%"></i></span><span>${Math.round(s.score * 100)}%</span></div>
       <div class="snip">${esc(s.text)}</div>
       <div class="open-pdf">Vezi în PDF <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
     </button>`).join("")}</div>`;
   el.querySelector(".content").appendChild(box);
+}
+function revealSources(box) {
+  box.classList.add("all");
+  const head = box.querySelector(".sources-head");
+  head.firstChild.textContent = `Surse · ${box.querySelectorAll(".src").length}`;
+  box.querySelector("[data-more]")?.remove();
 }
 
 async function ask(question) {
@@ -1238,7 +1259,7 @@ async function ask(question) {
     cancelAnimationFrame(raf); stage.remove();
     if (!answer) answer = "_Nu am primit niciun răspuns._";
     paint(true);
-    finishAnswer(el, answer, sources);
+    finishAnswer(el, answer, sources, question);
     loadConvs();
   } catch (e) {
     stage.remove(); md.innerHTML = `<div class="err-box">${esc(e.message)}</div>`;
@@ -1298,10 +1319,10 @@ $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.
 $("newChat").onclick = () => openPicker("new");
 $("newChatSide").onclick = () => openPicker("new");
 
-function finishAnswer(el, answer, sources) {
+function finishAnswer(el, answer, sources, question = "") {
   el._sources = sources;
   el.dataset.raw = answer;
-  renderSources(el, sources);
+  renderSources(el, sources, question);
   el.querySelector(".content").insertAdjacentHTML("beforeend", `<div class="msg-tools"><button class="icon-btn" data-copy title="Copiază" aria-label="Copiază răspunsul"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>`);
 }
 
@@ -1386,13 +1407,14 @@ async function openConv(id) {
     selected.clear(); (c.document_ids || []).forEach((d) => { if (docName(d)) selected.add(d); });
     renderDocs();
     $("messages").innerHTML = "";
+    let lastQuestion = "";
     for (const m of c.messages) {
-      if (m.role === "user") { addUser(m.content); continue; }
+      if (m.role === "user") { addUser(m.content); lastQuestion = m.content; continue; }
       const el = document.createElement("div"); el.className = "msg assistant";
       el.innerHTML = `<div class="av">${ICON_SPARK}</div><div class="content"><div class="md"></div></div>`;
       $("messages").appendChild(el);
       el.querySelector(".md").innerHTML = renderMd(m.content);
-      finishAnswer(el, m.content, m.sources || []);
+      finishAnswer(el, m.content, m.sources || [], lastQuestion);
     }
     if (!c.messages.length) resetChat();
     renderChatHead(); renderConvs(); scrollDown(); q.focus();

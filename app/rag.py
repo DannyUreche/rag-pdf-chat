@@ -19,7 +19,8 @@ Primești fragmente extrase din aceste documente, fiecare marcat cu [n], numele 
   întrebări despre titlu, autor, subiect sau scopul documentului. Pe o copertă, primele rânduri sunt de
   obicei numele universității și al facultății; titlul este textul principal de după ele.
 - Răspunde doar pe baza fragmentelor. Dacă ele nu conțin răspunsul, spune clar asta în loc să ghicești.
-- Citează fragmentele pe care te bazezi cu eticheta lor, de exemplu [1] sau [2][3].
+- Citează cu eticheta lui doar fragmentul cel mai relevant pentru răspuns, de exemplu [1]. Citează mai
+  multe fragmente, de exemplu [2][3], doar dacă răspunsul chiar le combină sau dacă utilizatorul cere surse.
 - Răspunde în limba în care este pusă întrebarea (de obicei în română), corect gramatical.
 - Răspunde concis; folosește liste scurte doar când ajută."""
 
