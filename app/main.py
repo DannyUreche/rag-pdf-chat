@@ -13,7 +13,7 @@ from app import config
 from app.database import async_session_maker, engine
 from app.models import Document, DocumentStatus
 from app.init_db import init_models
-from app.routers import auth, chat, documents, speech, study, users
+from app.routers import auth, chat, conversations, documents, speech, study, users
 
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 logger = logging.getLogger(__name__)
@@ -90,6 +90,7 @@ app.include_router(auth.router)
 app.include_router(users.router)
 app.include_router(documents.router)
 app.include_router(chat.router)
+app.include_router(conversations.router)
 app.include_router(study.router)
 app.include_router(speech.router)
 

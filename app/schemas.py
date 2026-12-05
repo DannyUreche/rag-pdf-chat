@@ -79,6 +79,10 @@ class ChatRequest(BaseModel):
     top_k: int = Field(default=5, ge=1, le=20)
     document_ids: list[str] | None = None
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+    # Conversația în care se salvează schimbul. La /chat/stream, fără ea (și cu save=True)
+    # se creează automat una nouă, cu documentele din `document_ids`.
+    conversation_id: str | None = None
+    save: bool = True
 
 
 class ChatResponse(BaseModel):
@@ -125,3 +129,47 @@ class StudyResponse(BaseModel):
 class TranscriptionResponse(BaseModel):
     text: str
     language: str | None = None
+
+
+# --- Conversații salvate ---
+class ConversationCreate(BaseModel):
+    title: str | None = Field(default=None, max_length=200)
+    document_ids: list[str] | None = None
+
+
+class ConversationUpdate(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    document_ids: list[str] | None = None
+    all_documents: bool = False  # True = caută din nou în toate documentele
+
+
+class ConversationOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    title: str
+    document_ids: list[str] | None = None
+    created_at: datetime
+    updated_at: datetime
+
+
+class MessageOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    role: str
+    content: str
+    sources: list[dict] | None = None
+    created_at: datetime
+
+
+class ConversationDetail(ConversationOut):
+    messages: list[MessageOut] = []
+
+
+class PageHighlights(BaseModel):
+    page: int
+    page_count: int
+    width: float
+    height: float
+    rects: list[list[float]]  # [x0, y0, x1, y1], relative la pagină (0..1)
