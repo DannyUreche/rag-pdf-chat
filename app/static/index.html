@@ -768,7 +768,6 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
       Lumen
     </div>
     <div class="user">
-      <button class="btn btn-primary" data-upload style="padding:7px 14px;font-size:13px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF</button>
       <button class="btn study-btn" id="openStudy" style="padding:7px 12px;font-size:13px">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Mod studiu
       </button>
@@ -1142,6 +1141,7 @@ async function loadDocs(first = false) {
 }
 
 function renderDocs() {
+  if ($("welcomeIntro")) $("welcomeIntro").innerHTML = welcomeIntro();
   const box = $("docs"), docs = docsCache;
   const done = docs.filter((d) => d.status === "completed");
   animateNum($("stDocs"), docs.length);
@@ -1254,19 +1254,23 @@ const SUGGESTIONS = [
   ["Date și termene", "Toate datele importante", "Ce date, termene sau cifre importante apar în document?"],
   ["Întrebări de examen", "Testează-ți înțelegerea", "Generează 5 întrebări de verificare pe baza documentului, cu răspunsuri."],
 ];
+function welcomeIntro() {
+  return `<p>${docsCache.some((d) => d.status === "completed") ? "Alege PDF-ul despre care vrei să vorbim, apoi pune o întrebare sau pornește de la o sugestie. Îți arăt mereu de unde am luat răspunsul." : "Încarcă un PDF din panoul „Documente” din stânga. După ce apare „gata”, îl alegi aici și îl poți întreba orice."}</p>
+    <button class="btn btn-primary welcome-upload" data-pick-pdf><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>${selected.size ? `PDF: ${esc(docSummary([...selected]).text)} · schimbă` : "Alege PDF-ul"}</button>`;
+}
 function resetChat() {
   history = []; renderChatHead(); renderConvs();
   $("messages").innerHTML = `<div class="welcome">
     <div class="orb"></div>
     <h2>Ce vrei să <em>afli</em> azi?</h2>
-    <p>${docsCache.some((d) => d.status === "completed") ? "Pune o întrebare liberă sau pornește de la una dintre sugestii. Îți arăt mereu de unde am luat răspunsul." : "Începe prin a încărca un PDF. După ce apare „gata” în stânga, îl poți întreba orice."}</p>
-    <button class="btn btn-primary welcome-upload" data-upload><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă un PDF</button>
+    <div id="welcomeIntro">${welcomeIntro()}</div>
     <div class="suggestions">${SUGGESTIONS.map(([t, s, q]) => `<button class="sugg" data-q="${esc(q)}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join("")}</div>
     <button class="study-banner" data-study><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span style="flex:1"><b>Mod studiu: teste cu punctaj din 100</b><span>Alegi PDF-ul, nivelul (ușor, mediu, greu) și 5–20 de întrebări. Testele se salvează și le poți reface.</span></span><span aria-hidden="true">→</span></button>
   </div>`;
 }
 $("messages").addEventListener("click", (e) => {
   if (e.target.closest("[data-study]")) { openStudy(); return; }
+  if (e.target.closest("[data-pick-pdf]")) { openPicker("new"); return; }
   const s = e.target.closest(".sugg"); if (s) { ask(s.dataset.q); return; }
   const c = e.target.closest(".cite");
   const more = e.target.closest("[data-more]"); if (more) { revealSources(more.closest(".sources")); return; }
