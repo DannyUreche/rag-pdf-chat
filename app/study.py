@@ -1,6 +1,7 @@
 """Mod studiu: generează flashcard-uri și un quiz din fragmente reprezentative ale documentelor."""
 import json
 import logging
+import random
 
 from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,17 +18,19 @@ MAX_EXCERPT_CHARS = 900
 STUDY_SYSTEM_PROMPT = """You create study material from excerpts of the user's documents.
 
 Each excerpt is labelled [n] with its file name and page. Using ONLY facts stated in the excerpts:
-- write flashcards: a short question on the front and a concise answer (1-2 sentences) on the back;
+- write flashcards: a short question, a concise answer (1-2 sentences) for the back of the card, and
+  exactly 4 short answer options (one correct, three plausible but wrong) to choose from on the front;
 - write multiple-choice quiz questions with exactly 4 options, one of them correct, and plausible
   wrong options; add a one-sentence explanation of why the answer is correct.
 Cover different excerpts instead of repeating the same fact. Write every question, answer, option
 and explanation in the language of the excerpts (usually Romanian, even when diacritics are missing).
 Reply with a single JSON object and nothing else, in this exact shape:
-{"flashcards": [{"question": "...", "answer": "...", "source": 1}],
+{"flashcards": [{"question": "...", "answer": "...", "options": ["...", "...", "...", "..."],
+                 "correct": 0, "source": 1}],
  "quiz": [{"question": "...", "options": ["...", "...", "...", "..."], "answer": 0,
            "explanation": "...", "source": 1}]}
-"source" is the number of the excerpt the item is based on; "answer" is the index (0-3) of the
-correct option."""
+"source" is the number of the excerpt the item is based on; in the quiz "answer", and in flashcards
+"correct", is the index (0-3) of the correct option."""
 
 
 class StudyError(Exception):
@@ -96,6 +99,21 @@ def _extract_json(text: str) -> dict:
     return data
 
 
+def shuffled_choices(raw_options, raw_correct) -> tuple[list[str], int | None]:
+    """Variantele unui flashcard, amestecate (modelele pun des varianta corectă prima).
+    Fără exact 4 variante valide, cardul rămâne unul clasic, fără variante."""
+    options = [str(o).strip() for o in raw_options or [] if str(o).strip()] if isinstance(raw_options, list) else []
+    try:
+        correct = int(raw_correct)
+    except (TypeError, ValueError):
+        return [], None
+    if len(options) != 4 or not 0 <= correct < 4 or len({o.lower() for o in options}) != 4:
+        return [], None
+    right = options[correct]
+    random.shuffle(options)
+    return options, options.index(right)
+
+
 def parse_study(
     text: str, excerpts: list[tuple[DocumentChunk, str]]
 ) -> tuple[list[Flashcard], list[QuizQuestion]]:
@@ -120,9 +138,10 @@ def parse_study(
     cards = []
     for item in data.get("flashcards") or []:
         if isinstance(item, dict) and clean(item.get("question")) and clean(item.get("answer")):
+            options, correct = shuffled_choices(item.get("options"), item.get("correct"))
             cards.append(Flashcard(
                 question=clean(item["question"]), answer=clean(item["answer"]),
-                source=source(item.get("source")),
+                options=options, correct=correct, source=source(item.get("source")),
             ))
 
     quiz = []
