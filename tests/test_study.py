@@ -62,3 +62,41 @@ def test_parse_study_keeps_flashcard_options():
                                       "options": ["4", "2", "8", "1"], "correct": 0, "source": 1}]})
     cards, _ = parse_study(raw, _excerpts())
     assert cards[0].options[cards[0].correct] == "4"
+
+
+def test_parse_test_keeps_valid_unique_questions_and_trims():
+    from app.study import parse_test
+
+    good = {"question": "Capitala?", "options": ["Iași", "Cluj", "București", "Suceava"], "answer": 2,
+            "explanation": "Este capitala.", "source": 1}
+    raw = json.dumps({"questions": [
+        good,
+        dict(good),  # duplicat
+        {"question": "Doar 3 variante", "options": ["a", "b", "c"], "answer": 0},
+        {"question": "Răspuns invalid", "options": ["a", "b", "c", "d"], "answer": 7},
+        {"question": "A doua", "options": ["1", "2", "3", "4"], "answer": 0, "source": 9},
+        {"question": "A treia", "options": ["x", "y", "z", "w"], "answer": 1},
+    ]})
+    questions = parse_test(raw, _excerpts(), 2)
+    assert [q.question for q in questions] == ["Capitala?", "A doua"]
+    first = questions[0]
+    assert first.options[first.answer] == "București" and len(first.options) == 4
+    assert first.source.filename == "curs.pdf" and questions[1].source is None
+
+
+def test_parse_test_without_valid_questions_fails():
+    from app.study import parse_test
+
+    with pytest.raises(StudyError):
+        parse_test('{"questions": []}', _excerpts(), 5)
+
+
+def test_grade_and_score_out_of_100():
+    from app.study import grade, score_of
+
+    questions = [{"answer": a} for a in (0, 1, 2, 3, 0)]
+    answers, correct, wrong = grade(questions, [0, 1, 2, 0])  # ultima sărită
+    assert answers == [0, 1, 2, 0, None]
+    assert correct == 3 and wrong == [3, 4]
+    assert score_of(4, 5) == 80 and score_of(3, 5) == 60 and score_of(0, 0) == 0
+    assert score_of(2, 3) == 67

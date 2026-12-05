@@ -48,7 +48,7 @@ def spread_indices(total: int, count: int) -> list[int]:
 
 
 async def pick_excerpts(
-    db: AsyncSession, owner_id: str, document_ids: list[str] | None
+    db: AsyncSession, owner_id: str, document_ids: list[str] | None, limit: int = MAX_EXCERPTS
 ) -> list[tuple[DocumentChunk, str]]:
     stmt = select(Document).where(
         Document.owner_id == owner_id, Document.status == DocumentStatus.COMPLETED.value
@@ -58,8 +58,8 @@ async def pick_excerpts(
     docs = [d for d in (await db.execute(stmt.order_by(Document.created_at))).scalars() if d.num_chunks]
     if not docs:
         return []
-    docs = docs[:MAX_EXCERPTS]
-    per_doc = max(1, MAX_EXCERPTS // len(docs))
+    docs = docs[:limit]
+    per_doc = max(1, limit // len(docs))
     wanted = [(d.id, i) for d in docs for i in spread_indices(d.num_chunks, per_doc)]
     names = {d.id: d.filename for d in docs}
     rows = (
@@ -162,6 +162,104 @@ def parse_study(
     if not cards and not quiz:
         raise StudyError("Modelul nu a returnat un quiz valid. Încearcă din nou.")
     return cards, quiz
+
+
+DIFFICULTY_RULES = {
+    "usor": "EASY: ask about facts stated directly and explicitly in one excerpt (who, what, when, "
+            "definitions). Wrong options are clearly different from the right one.",
+    "mediu": "MEDIUM: test understanding rather than word-for-word recall (cause, purpose, meaning, "
+             "consequence). Wrong options are plausible and come from the same topic.",
+    "greu": "HARD: require inference, comparing or combining details, exact numbers, names or "
+            "exceptions. Wrong options are very close to the right one and differ in a precise detail.",
+}
+
+TEST_SYSTEM_PROMPT = """You write a multiple-choice test from excerpts of the user's documents.
+
+Each excerpt is labelled [n] with its file name and page. Using ONLY facts stated in the excerpts,
+write exactly the number of questions requested, each with exactly 4 distinct options of which
+exactly one is correct, and a one-sentence explanation of why it is correct.
+Difficulty: {rules}
+Spread the questions over different excerpts and never ask the same thing twice. Write every
+question, option and explanation in the language of the excerpts (usually Romanian, even when
+diacritics are missing). Do not write "all of the above" or "none of the above".
+Reply with a single JSON object and nothing else, in this exact shape:
+{{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "answer": 0,
+                 "explanation": "...", "source": 1}}]}}
+"answer" is the index (0-3) of the correct option; "source" is the number of the excerpt used."""
+
+TEST_EXCERPT_CHARS = 700
+
+
+def build_test_prompt(excerpts: list[tuple[DocumentChunk, str]], num_questions: int) -> list[dict]:
+    parts = []
+    for i, (chunk, filename) in enumerate(excerpts, start=1):
+        page = f", page {chunk.page_number}" if chunk.page_number else ""
+        parts.append(f"[{i}] ({filename}{page})\n{chunk.text_content[:TEST_EXCERPT_CHARS]}")
+    request = (
+        f"<excerpts>\n{chr(10).join(parts)}\n</excerpts>\n\n"
+        f"Write exactly {num_questions} questions, in the same language as the excerpts."
+    )
+    return [{"role": "user", "content": request}]
+
+
+def parse_test(
+    text: str, excerpts: list[tuple[DocumentChunk, str]], num_questions: int
+) -> list[QuizQuestion]:
+    """Întrebările valide (4 variante distincte, răspuns valid), cu variantele amestecate."""
+    try:
+        data = _extract_json(text)
+    except (ValueError, json.JSONDecodeError) as exc:
+        if text.strip().startswith("["):
+            raise StudyError(text.strip().strip("[]")) from exc
+        raise StudyError("Modelul nu a returnat un test valid. Încearcă din nou.") from exc
+
+    questions, seen = [], set()
+    for item in data.get("questions") or []:
+        if not isinstance(item, dict):
+            continue
+        question = str(item.get("question") or "").strip()
+        options, answer = shuffled_choices(item.get("options"), item.get("answer"))
+        if not question or answer is None or question.lower() in seen:
+            continue
+        seen.add(question.lower())
+        source = None
+        try:
+            chunk, filename = excerpts[int(item.get("source")) - 1]
+            source = StudySource(document_id=chunk.document_id, filename=filename, page_number=chunk.page_number)
+        except (TypeError, ValueError, IndexError):
+            pass
+        questions.append(QuizQuestion(
+            question=question, options=options, answer=answer,
+            explanation=str(item.get("explanation") or "").strip(), source=source,
+        ))
+    if not questions:
+        raise StudyError("Modelul nu a returnat un test valid. Încearcă din nou.")
+    return questions[:num_questions]
+
+
+async def generate_test(
+    db: AsyncSession, owner_id: str, document_ids: list[str] | None, difficulty: str, num_questions: int
+) -> list[QuizQuestion]:
+    if not rag.llm_configured():
+        raise StudyError(rag.NOT_CONFIGURED_MSG.split(". ")[0] + ".")
+    excerpts = await pick_excerpts(db, owner_id, document_ids, limit=min(16, max(MAX_EXCERPTS, num_questions)))
+    if not excerpts:
+        raise StudyError("Nu există documente procesate din care să fac un test.")
+    system = TEST_SYSTEM_PROMPT.format(rules=DIFFICULTY_RULES.get(difficulty, DIFFICULTY_RULES["mediu"]))
+    text = await rag.complete(build_test_prompt(excerpts, num_questions), system, json_mode=True)
+    return parse_test(text, excerpts, num_questions)
+
+
+def grade(questions: list[dict], answers: list[int | None]) -> tuple[list[int | None], int, list[int]]:
+    """Răspunsurile aliniate la întrebări, numărul de răspunsuri corecte și indicii greșiți."""
+    answers = (list(answers) + [None] * len(questions))[: len(questions)]
+    wrong = [i for i, q in enumerate(questions) if answers[i] != q["answer"]]
+    return answers, len(questions) - len(wrong), wrong
+
+
+def score_of(correct: int, total: int) -> int:
+    """Punctajul din 100: 4 corecte din 5 = 80."""
+    return round(correct * 100 / total) if total else 0
 
 
 async def generate(

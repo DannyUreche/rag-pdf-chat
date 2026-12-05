@@ -124,3 +124,43 @@ class ChatMessage(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
 
     conversation: Mapped["Conversation"] = relationship("Conversation", back_populates="messages")
+
+
+class StudyTest(Base):
+    """Un test generat din documente: întrebări cu 4 variante, păstrat ca să poată fi refăcut."""
+
+    __tablename__ = "study_tests"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    owner_id: Mapped[str] = mapped_column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    number: Mapped[int] = mapped_column(Integer, nullable=False)  # „Test 1”, „Test 2”…
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    difficulty: Mapped[str] = mapped_column(String(10), nullable=False)
+    document_ids = mapped_column(JSON, nullable=True)  # None = toate documentele
+    questions = mapped_column(JSON, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
+
+    attempts: Mapped[list["StudyAttempt"]] = relationship(
+        "StudyAttempt", back_populates="test", cascade="all, delete-orphan",
+        passive_deletes=True, order_by="StudyAttempt.created_at",
+    )
+
+
+class StudyAttempt(Base):
+    """O rezolvare a unui test: răspunsurile alese și punctajul din 100."""
+
+    __tablename__ = "study_attempts"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    test_id: Mapped[str] = mapped_column(
+        String, ForeignKey("study_tests.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    answers = mapped_column(JSON, nullable=False)  # indexul ales pentru fiecare întrebare (None = sărit)
+    correct: Mapped[int] = mapped_column(Integer, nullable=False)
+    total: Mapped[int] = mapped_column(Integer, nullable=False)
+    score: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+    test: Mapped["StudyTest"] = relationship("StudyTest", back_populates="attempts")

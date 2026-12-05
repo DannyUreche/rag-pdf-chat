@@ -1,4 +1,5 @@
 from datetime import datetime
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
@@ -173,3 +174,50 @@ class PageHighlights(BaseModel):
     width: float
     height: float
     rects: list[list[float]]  # [x0, y0, x1, y1], relative la pagină (0..1)
+
+
+# --- Teste salvate (mod studiu) ---
+Difficulty = Literal["usor", "mediu", "greu"]
+
+
+class TestCreate(BaseModel):
+    document_ids: list[str] | None = None
+    difficulty: Difficulty = "mediu"
+    num_questions: Literal[5, 10, 15, 20] = 10
+
+
+class AttemptCreate(BaseModel):
+    answers: list[int | None] = Field(max_length=50)
+
+
+class AttemptOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    answers: list[int | None]
+    correct: int
+    total: int
+    score: int  # din 100
+    created_at: datetime
+
+
+class AttemptResult(AttemptOut):
+    wrong: list[int]  # indicii întrebărilor greșite sau sărite
+
+
+class TestSummary(BaseModel):
+    id: str
+    number: int
+    title: str
+    difficulty: str
+    num_questions: int
+    document_ids: list[str] | None = None
+    created_at: datetime
+    attempts: int = 0
+    best_score: int | None = None
+    last_score: int | None = None
+
+
+class TestDetail(TestSummary):
+    questions: list[QuizQuestion]
+    history: list[AttemptOut] = []

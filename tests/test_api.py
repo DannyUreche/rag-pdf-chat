@@ -59,6 +59,10 @@ async def test_full_flow(tmp_path, monkeypatch):
     from app.main import app
     from app.routers import chat as chat_router
 
+    # Testul șterge toate tabelele: refuză orice bază care nu e una de test (ex. rag_db din Docker).
+    if not (engine.url.database or "").endswith("_test"):
+        await engine.dispose()
+        pytest.skip(f"baza '{engine.url.database}' nu e o bază de test (*_test)")
     if not await _db_available():
         await engine.dispose()
         pytest.skip("PostgreSQL indisponibil")
@@ -158,7 +162,7 @@ async def test_full_flow(tmp_path, monkeypatch):
         # Streaming SSE
         async with c.stream("POST", "/chat/stream", headers=h, json={"question": "pisicile"}) as s:
             raw = "".join([chunk async for chunk in s.aiter_text()])
-        assert raw.startswith("event: sources") and "event: done" in raw
+        assert raw.startswith("event: conversation") and "event: sources" in raw and "event: done" in raw
 
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
@@ -182,12 +186,36 @@ async def test_full_flow(tmp_path, monkeypatch):
         assert body["flashcards"][0]["source"]["page_number"] == 1
         assert body["quiz"][0]["source"]["page_number"] == 2 and body["quiz"][0]["answer"] == 1
 
+        # Teste salvate: generare „Test 1”, rezolvare cu punctaj din 100
+        async def fake_test(messages, system, json_mode=False):
+            assert "HARD" in system
+            return json.dumps({"questions": [
+                {"question": f"Întrebarea {i}", "options": ["a", "b", "c", "d"], "answer": 0, "source": 1}
+                for i in range(5)
+            ]})
+
+        monkeypatch.setattr(study_module.rag, "complete", fake_test)
+        r = await c.post("/study/tests", headers=h, json={"difficulty": "greu", "num_questions": 5})
+        assert r.status_code == 201, r.text
+        test = r.json()
+        assert test["title"] == "Test 1" and test["num_questions"] == 5 and test["attempts"] == 0
+        right = [q["answer"] for q in test["questions"]]
+        r = await c.post(f"/study/tests/{test['id']}/attempts", headers=h,
+                         json={"answers": right[:4] + [(right[4] + 1) % 4]})
+        assert r.status_code == 201 and r.json()["score"] == 80 and r.json()["wrong"] == [4]
+        listed = (await c.get("/study/tests", headers=h)).json()
+        assert listed[0]["best_score"] == 80 and listed[0]["attempts"] == 1
+        r = await c.post("/study/tests", headers=h, json={"difficulty": "greu", "num_questions": 7})
+        assert r.status_code == 422
+
         # Izolare între utilizatori
         await c.post("/users/", json={"email": "bob@example.com", "password": "parola1234"})
         tok = (await c.post("/auth/token", data={"username": "bob@example.com", "password": "parola1234"})).json()["access_token"]
         hb = {"Authorization": f"Bearer {tok}"}
         assert (await c.get(f"/documents/{doc_id}", headers=hb)).status_code == 404
         assert (await c.post("/search", headers=hb, json={"query": "Paris"})).json()["results"] == []
+        assert (await c.get(f"/study/tests/{test['id']}", headers=hb)).status_code == 404
+        assert (await c.get("/study/tests", headers=hb)).json() == []
 
         # Ștergere (cu cascadă pe fragmente)
         assert (await c.delete(f"/documents/{doc_id}", headers=h)).status_code == 204
