@@ -247,14 +247,14 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .orb::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 1px solid rgba(139,92,246,.35); animation: ring 3s ease-out infinite; }
 @keyframes float { 50% { transform: translateY(-8px); } }
 @keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
-.welcome h2 { font-size: clamp(30px, 3.6vw, 44px); letter-spacing: -.04em; font-weight: 600; margin: 0 0 8px; }
+.welcome h2 { font-size: clamp(30px, 3.6vw, 44px); letter-spacing: -.035em; font-weight: 700; margin: 0 0 8px; color: #fff; text-shadow: 0 2px 18px rgba(7,7,13,.95), 0 0 2px rgba(7,7,13,.9); }
 .welcome h2 em { font-family: var(--serif); font-weight: 400; background: linear-gradient(100deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.welcome p { color: var(--muted); margin: 0 auto 26px; max-width: 460px; }
+.welcome p { color: #d4d2e6; margin: 0 auto 26px; max-width: 460px; text-shadow: 0 1px 12px rgba(7,7,13,1), 0 0 2px rgba(7,7,13,1); }
 .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; max-width: 640px; margin: 0 auto; }
-.sugg { text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); transition: .25s var(--ease); }
-.sugg:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.5); background: var(--surface-2); }
+.sugg { text-align: left; padding: 14px 16px; border-radius: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(14,13,26,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); transition: .25s var(--ease); }
+.sugg:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.6); background: rgba(24,21,44,.9); }
 .sugg b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; }
-.sugg span { font-size: 12.5px; color: var(--faint); }
+.sugg span { font-size: 12.5px; color: #b4b2cc; }
 
 .msg { display: flex; gap: 14px; animation: msgIn .45s var(--ease); }
 @keyframes msgIn { from { opacity: 0; transform: translateY(10px); } }
@@ -450,10 +450,10 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .study-btn { background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.45); color: #e4dcff; }
 .study-btn:hover { background: rgba(139,92,246,.24); border-color: rgba(139,92,246,.7); }
 .study-banner { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 14px auto 0; padding: 14px 16px; border-radius: 16px; text-align: left; width: 100%;
-  border: 1px solid rgba(139,92,246,.4); background: linear-gradient(120deg, rgba(139,92,246,.16), rgba(34,211,238,.07)); color: var(--text); transition: .25s var(--ease); }
+  border: 1px solid rgba(139,92,246,.4); background: linear-gradient(120deg, rgba(36,26,70,.9), rgba(14,30,44,.86)); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); color: var(--text); transition: .25s var(--ease); }
 .study-banner:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.7); }
 .study-banner .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: grid; place-items: center; flex: none; }
-.study-banner b { display: block; font-size: 14.5px; } .study-banner span { font-size: 12.5px; color: var(--muted); }
+.study-banner b { display: block; font-size: 14.5px; } .study-banner span { font-size: 12.5px; color: #c3c1d9; }
 
 #study { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 0; }
 .study-side { gap: 14px; }
@@ -950,7 +950,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 /* ================= Welcome: vectors that leave 4 sources and draw AI shapes ================= */
 (function morph() {
   const c = $("morph"), ctx = c.getContext("2d");
-  const N = 900, MORPH = 4.2, HOLD = 7, BACK = 3.6, REST = 2.6, SPREAD = 1.6;
+  const N = 900, WIDE = [1, 2, 2], MORPH = 4.2, HOLD = 7, BACK = 3.6, REST = 2.6, SPREAD = 1.6;
   let W = 0, H = 0, dpr = Math.min(devicePixelRatio || 1, 2), parts = [], srcs = [], shapes = [], links = [], shapeIx = 0;
   let phase = "rest", t0 = performance.now(), from = [], to = [];
 
@@ -965,11 +965,17 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       g.stroke(new Path2D("M60 49v12h10m-4-12v6h12m-26-6v18"));
       for (const [x, y] of [[70, 61], [78, 55], [54, 67]]) { g.beginPath(); g.arc(x, y, 1.6, 0, 7); g.fill(); }
     },
-    (g) => { // the letters AI inside a ring
-      g.font = "800 72px Manrope, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 1.7; g.strokeText("AI", 50, 55);
-      g.lineWidth = 1; g.setLineDash([1, 5]); g.beginPath(); g.arc(50, 50, 47, 0, 7); g.stroke(); g.setLineDash([]);
+    (g) => { // the letters A and I on both sides of the welcome text (wide board, 200x100)
+      g.font = "800 78px Manrope, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.lineWidth = 1.7;
+      g.strokeText("A", 24, 55); g.strokeText("I", 176, 55);
+      g.lineWidth = 1; g.setLineDash([1, 5]);
+      g.beginPath(); g.arc(24, 52, 40, 0, 7); g.stroke(); g.beginPath(); g.arc(176, 52, 40, 0, 7); g.stroke(); g.setLineDash([]);
     },
-    (g) => { // a friendly robot
+    (g) => { // two friendly robots, one on each side (wide board, 200x100)
+      for (const x of [26, 174]) { g.save(); g.translate(x, 50); g.scale(.82, .82); g.translate(-50, -52); robot(g); g.restore(); }
+    },
+  ];
+  function robot(g) {
       g.lineWidth = 1.8;
       const rr = (x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.stroke(); };
       rr(28, 24, 44, 34, 9); rr(31, 66, 38, 26, 7); rr(20, 34, 6, 14, 3); rr(74, 34, 6, 14, 3);
@@ -979,13 +985,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       g.beginPath(); g.moveTo(46, 58); g.lineTo(46, 66); g.moveTo(54, 58); g.lineTo(54, 66); g.stroke();
       g.beginPath(); g.arc(50, 78, 5, 0, 7); g.stroke();
       g.beginPath(); g.moveTo(31, 72); g.lineTo(20, 84); g.moveTo(69, 72); g.lineTo(80, 84); g.stroke();
-    },
-  ];
-  function sample(draw) {
-    const S = 220, o = document.createElement("canvas"); o.width = o.height = S;
+  }
+  function sample(draw, ix) {
+    const S = 220, SW = S * WIDE[ix], o = document.createElement("canvas"); o.width = SW; o.height = S;
     const g = o.getContext("2d"); g.scale(S / 100, S / 100); g.fillStyle = g.strokeStyle = "#fff"; g.lineCap = g.lineJoin = "round"; draw(g);
-    const d = g.getImageData(0, 0, S, S).data, pts = [];
-    for (let y = 0; y < S; y += 2) for (let x = 0; x < S; x += 2) if (d[(y * S + x) * 4 + 3] > 120) pts.push([x / S, y / S]);
+    const d = g.getImageData(0, 0, SW, S).data, pts = [];
+    for (let y = 0; y < S; y += 2) for (let x = 0; x < SW; x += 2) if (d[(y * SW + x) * 4 + 3] > 120) pts.push([x / S, y / S]);
     for (let i = pts.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [pts[i], pts[j]] = [pts[j], pts[i]]; }
     return Array.from({ length: N }, (_, i) => pts[i % pts.length]);
   }
@@ -1005,16 +1010,38 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     srcs = [[mx, H * .32], [mx, H * .7], [W - mx, H * .3], [W - mx, H * .66]];
   }
   function home(p, now) { const s = srcs[p.s], a = p.a + now / 1000 * p.w; return [s[0] + Math.cos(a) * p.r, s[1] + Math.sin(a) * p.r]; }
-  function target(p) {
-    const size = Math.min(W * .7, H * .86), ox = W / 2 - size / 2, oy = H * .45 - size / 2, q = shapes[shapeIx][p.i];
-    return [ox + q[0] * size, oy + q[1] * size];
+  function frameOf() { // where the current picture sits: scale (px per board height) and its top-left corner
+    const wide = WIDE[shapeIx], sz = wide > 1 ? Math.min(W * .96 / wide, H * .86) : Math.min(W * .7, H * .86);
+    return { sz, ox: W / 2 - sz * wide / 2, oy: H * .45 - sz / 2, w: sz * wide };
   }
+  function target(p, f) { const q = shapes[shapeIx][p.i]; return [f.ox + q[0] * f.sz, f.oy + q[1] * f.sz]; }
   const ease = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  const col = (h, a) => `rgba(${Math.round(139 + (34 - 139) * h)},${Math.round(92 + (211 - 92) * h)},${Math.round(246 + (238 - 246) * h)},${a})`;
+  // violet -> pink -> cyan, the app's own palette
+  const STOPS = [[139, 92, 246], [240, 171, 252], [34, 211, 238]];
+  const col = (h, a) => {
+    const t = Math.min(1, Math.max(0, h)) * 2, i = Math.min(1, t | 0), f = t - i, A = STOPS[i], B = STOPS[i + 1];
+    return `rgba(${Math.round(A[0] + (B[0] - A[0]) * f)},${Math.round(A[1] + (B[1] - A[1]) * f)},${Math.round(A[2] + (B[2] - A[2]) * f)},${a})`;
+  };
+  // Text and buttons of the welcome screen: dots under them are dimmed so they stay easy to read
+  let veils = [], veiledAt = 0;
+  function measureVeils() {
+    const box = c.getBoundingClientRect();
+    veils = [...$("messages").querySelectorAll(".welcome h2, .welcome p, .welcome .btn, .welcome .sugg, .welcome .study-banner, .welcome .orb")].map((el) => {
+      const r = el.getBoundingClientRect(); return [r.left - box.left, r.top - box.top, r.right - box.left, r.bottom - box.top];
+    });
+  }
+  function veil(x, y) {
+    let v = 1;
+    for (const [x0, y0, x1, y1] of veils) {
+      const dx = Math.max(x0 - x, 0, x - x1), dy = Math.max(y0 - y, 0, y - y1), d = Math.hypot(dx, dy);
+      if (d < 18) v = Math.min(v, .12 + .88 * (d / 18));
+    }
+    return v;
+  }
 
   function start() {
-    shapes = DRAW.map(sample); links = shapes.map(linkUp);
-    parts = Array.from({ length: N }, (_, i) => ({ i, s: i % 4, a: Math.random() * 7, r: 6 + Math.random() * 22, w: (.2 + Math.random() * .4) * (Math.random() < .5 ? -1 : 1), d: Math.random() * SPREAD, h: Math.random(), tw: Math.random() * 7 }));
+    shapes = DRAW.map((d, ix) => sample(d, ix)); links = shapes.map(linkUp);
+    parts = Array.from({ length: N }, (_, i) => ({ i, s: i % 4, a: Math.random() * 7, r: 6 + Math.random() * 22, w: (.2 + Math.random() * .4) * (Math.random() < .5 ? -1 : 1), d: Math.random() * SPREAD, h: Math.random(), tw: Math.random() * 7, tx: null, ty: null }));
     layout(); addEventListener("resize", layout); requestAnimationFrame(frame);
   }
   function frame(now) {
@@ -1023,6 +1050,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     c.classList.toggle("on", on);
     if (!on) return;
     if (c.parentElement.clientWidth !== Math.round(W) || c.parentElement.clientHeight !== Math.round(H)) layout();
+    if (now - veiledAt > 400) { measureVeils(); veiledAt = now; }
     const el = (now - t0) / 1000;
     if (!reduceMotion) {
       if (phase === "rest" && el > REST) { phase = "go"; t0 = now; }
@@ -1030,30 +1058,56 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       else if (phase === "hold" && el > HOLD) { phase = "back"; t0 = now; }
       else if (phase === "back" && el > BACK + SPREAD) { phase = "rest"; t0 = now; shapeIx = (shapeIx + 1) % shapes.length; }
     }
-    const e2 = (now - t0) / 1000;
+    const e2 = (now - t0) / 1000, sec = now / 1000;
+    const F = frameOf(), size = F.sz, cx = W / 2, cy = H * .45;
+    const shown = phase === "hold" ? 1 : phase === "go" ? Math.min(1, e2 / (MORPH + SPREAD)) : phase === "back" ? Math.max(0, 1 - e2 / BACK) : 0;
     ctx.clearRect(0, 0, W, H);
-    for (const s of srcs) { ctx.strokeStyle = "rgba(139,92,246,.18)"; ctx.setLineDash([3, 5]); ctx.beginPath(); ctx.arc(s[0], s[1], 34, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
-    const pos = new Array(N);
+
+    // soft nebula behind the shape
+    if (shown > 0) {
+      const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, size * .6);
+      g.addColorStop(0, `rgba(139,92,246,${.16 * shown})`); g.addColorStop(.5, `rgba(34,211,238,${.06 * shown})`); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    }
+    // the four sources: a glowing core and two slowly turning rings
+    for (const [n, [sx, sy]] of srcs.entries()) {
+      const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, 46);
+      g.addColorStop(0, col(n / 3, .28 * (1 - .7 * shown))); g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(sx, sy, 46, 0, 7); ctx.fill();
+      ctx.lineWidth = 1; ctx.setLineDash([2, 6]);
+      ctx.strokeStyle = col(n / 3, .45 * (1 - .8 * shown)); ctx.beginPath(); ctx.arc(sx, sy, 36, sec * .4 * (n % 2 ? 1 : -1), sec * .4 * (n % 2 ? 1 : -1) + 5.4); ctx.stroke();
+      ctx.strokeStyle = col(n / 3, .2 * (1 - .8 * shown)); ctx.beginPath(); ctx.arc(sx, sy, 48, -sec * .25, -sec * .25 + 4.2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    const pos = new Array(N), wave = ((sec % 3.4) / 3.4) * 1.4 - .2;
     ctx.globalCompositeOperation = "lighter";
     for (const p of parts) {
-      const h = home(p, now), tg = target(p);
+      const h = home(p, now), tg = target(p, F);
       let k = 0;
       if (phase === "go") k = ease(Math.min(1, Math.max(0, (e2 - p.d) / MORPH)));
       else if (phase === "hold") k = 1;
       else if (phase === "back") k = 1 - ease(Math.min(1, Math.max(0, (e2 - p.d) / BACK)));
-      const bend = Math.sin(k * Math.PI) * 60 * (p.s < 2 ? -1 : 1);
+      const bend = Math.sin(k * Math.PI) * 70 * (p.s < 2 ? -1 : 1);
       const x = h[0] + (tg[0] - h[0]) * k, y = h[1] + (tg[1] - h[1]) * k + bend * (p.h - .5);
-      const tw = .55 + .45 * Math.sin(now / 600 + p.tw);
-      const hue = k > .5 ? Math.min(1, Math.max(0, (x - W * .25) / (W * .5))) : p.h;
-      pos[p.i] = [x, y, k];
-      ctx.fillStyle = col(hue, .12 * tw); ctx.beginPath(); ctx.arc(x, y, 5, 0, 7); ctx.fill();
-      ctx.fillStyle = col(hue, .9 * tw); ctx.beginPath(); ctx.arc(x, y, 1.7, 0, 7); ctx.fill();
+      const tw = .6 + .4 * Math.sin(sec * 1.7 + p.tw);
+      const hue = k > .5 ? (x - F.ox) / F.w : p.h;
+      const yn = (y - F.oy) / size, shine = k > .9 ? Math.exp(-((yn - wave) ** 2) / .004) : 0;
+      const v = veil(x, y), a = tw * v;
+      pos[p.i] = [x, y, k, v];
+      if (p.tx === null) { p.tx = x; p.ty = y; }
+      if (k > .02 && k < .98 && v > .5) { // comet tail while travelling
+        ctx.strokeStyle = col(hue, .35 * a); ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(p.tx, p.ty); ctx.lineTo(x, y); ctx.stroke();
+      }
+      p.tx += (x - p.tx) * .12; p.ty += (y - p.ty) * .12;
+      ctx.fillStyle = col(hue, (.13 + .25 * shine) * a); ctx.beginPath(); ctx.arc(x, y, 5.5 + 3 * shine, 0, 7); ctx.fill();
+      ctx.fillStyle = col(hue, Math.min(1, (.85 + .6 * shine) * a)); ctx.beginPath(); ctx.arc(x, y, 1.6 + .9 * shine, 0, 7); ctx.fill();
     }
     ctx.lineWidth = 1;
     for (const [a, b] of links[shapeIx]) {
-      const A = pos[a], B = pos[b], k = Math.min(A[2], B[2]);
+      const A = pos[a], B = pos[b], k = Math.min(A[2], B[2]), v = Math.min(A[3], B[3]);
       if (k < .7) continue;
-      ctx.strokeStyle = col(Math.min(1, Math.max(0, (A[0] - W * .25) / (W * .5))), (k - .7) * 1.2);
+      ctx.strokeStyle = col((A[0] - F.ox) / F.w, (k - .7) * 1.4 * v);
       ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.stroke();
     }
     ctx.globalCompositeOperation = "source-over";
