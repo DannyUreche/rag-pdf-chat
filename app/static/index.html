@@ -308,6 +308,14 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .send { width: 42px; height: 42px; border-radius: 13px; border: 0; display: grid; place-items: center; color: #fff; background: var(--grad); transition: .25s var(--ease); box-shadow: 0 8px 22px -8px rgba(99,102,241,.9); flex: none; }
 .send:hover:not(:disabled) { transform: translateY(-2px) rotate(-8deg); }
 .send:disabled { opacity: .4; cursor: default; box-shadow: none; }
+.mic { height: 42px; min-width: 42px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); display: flex; align-items: center; justify-content: center; gap: 8px; flex: none; padding: 0; transition: .25s var(--ease); }
+.mic:hover:not(:disabled) { color: var(--text); border-color: rgba(139,92,246,.55); background: var(--surface-2); }
+.mic .t, .mic .spinner { display: none; }
+.mic.rec { padding: 0 12px; color: #fff; background: #e11d48; border-color: transparent; animation: micPulse 1.4s ease-out infinite; }
+.mic.rec .t { display: inline; font: 600 12.5px var(--mono); }
+.mic.busy svg { display: none; }
+.mic.busy .spinner { display: block; }
+@keyframes micPulse { 0% { box-shadow: 0 0 0 0 rgba(225,29,72,.55); } 100% { box-shadow: 0 0 0 12px rgba(225,29,72,0); } }
 .hint { text-align: center; font-size: 11.5px; color: var(--faint); margin-top: 8px; }
 .hint kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); }
 
@@ -349,8 +357,16 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .deck { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 22px; border-radius: 22px; position: relative; overflow: hidden; }
 .deck .count { font-size: 13px; color: var(--faint); }
 .card3d { width: min(560px, 100%); height: 300px; perspective: 1400px; position: relative; }
-.card3d button.flip { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.2,.8,.2,1); color: inherit; font: inherit; }
-.card3d.flipped button.flip { transform: rotateY(180deg); }
+.card3d .flip { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.2,.8,.2,1); color: inherit; font: inherit; }
+.card3d.flipped .flip { transform: rotateY(180deg); }
+.card3d.has-choices { height: 430px; }
+.has-choices .face { padding: 24px 26px; justify-content: flex-start; }
+.has-choices .face .q { font-size: clamp(17px, 1.7vw, 21px); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+.choice { min-height: 40px; padding: 9px 11px; font-size: 14px; line-height: 1.35; cursor: pointer; }
+.choice:disabled { opacity: .55; } .choice.right, .choice.wrong { opacity: 1; }
+.face .picked { font-size: 15px; font-weight: 600; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.14); }
+@media (max-width: 560px) { .choices { grid-template-columns: 1fr; } .card3d.has-choices { height: 520px; } }
 .card3d.enter { animation: cardIn .45s var(--ease); }
 @keyframes cardIn { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 30px 32px; display: flex; flex-direction: column; justify-content: center; text-align: left; }
@@ -564,11 +580,15 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6l8.5-8.5"/></svg>
             </button>
             <textarea id="question" rows="1" placeholder="Întreabă orice despre documentele tale…" aria-label="Întrebare"></textarea>
+            <button class="mic" id="mic" type="button" title="Dictează întrebarea (română, engleză sau orice altă limbă)" aria-label="Dictează întrebarea">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+              <span class="t" id="micTime">0:00</span><span class="spinner"></span>
+            </button>
             <button class="send" id="send" type="submit" aria-label="Trimite" disabled>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </button>
           </form>
-          <div class="hint"><kbd>Enter</kbd> trimite · <kbd>Shift</kbd>+<kbd>Enter</kbd> rând nou</div>
+          <div class="hint"><kbd>Enter</kbd> trimite · <kbd>Shift</kbd>+<kbd>Enter</kbd> rând nou · 🎤 vorbește în orice limbă</div>
         </div>
       </div>
     </main>
@@ -1076,6 +1096,51 @@ const q = $("question");
 function updateSend() { $("send").disabled = busy || !q.value.trim(); }
 q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(200, q.scrollHeight) + "px"; updateSend(); });
 q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } });
+
+/* ================= Dictare vocală ================= */
+// Înregistrăm în browser și trimitem la /speech/transcribe (Whisper detectează singur limba).
+const mic = $("mic");
+let rec = null, recStream = null, recChunks = [], recTimer = null;
+if (!(navigator.mediaDevices && window.MediaRecorder)) mic.classList.add("hidden");
+mic.onclick = () => (rec ? stopRec() : startRec());
+
+async function startRec() {
+  try { recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (_) { toast("Permite accesul la microfon din bara de adrese a browserului.", "err"); return; }
+  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+  rec = new MediaRecorder(recStream, type ? { mimeType: type } : undefined);
+  recChunks = [];
+  rec.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
+  rec.onstop = onRecStop;
+  rec.start();
+  const t0 = Date.now();
+  mic.classList.add("rec"); mic.setAttribute("aria-label", "Oprește înregistrarea"); mic.title = "Apasă ca să oprești";
+  $("micTime").textContent = "0:00";
+  recTimer = setInterval(() => {
+    const s = Math.floor((Date.now() - t0) / 1000);
+    $("micTime").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    if (s >= 90) stopRec();
+  }, 250);
+}
+function stopRec() { if (rec && rec.state !== "inactive") rec.stop(); }
+
+async function onRecStop() {
+  clearInterval(recTimer);
+  recStream.getTracks().forEach((t) => t.stop());
+  const type = rec.mimeType || "audio/webm"; rec = null;
+  mic.classList.remove("rec"); mic.classList.add("busy"); mic.disabled = true;
+  try {
+    const blob = new Blob(recChunks, { type });
+    if (blob.size < 1500) throw new Error("Nu am auzit nimic. Apasă pe microfon, vorbește, apoi apasă din nou.");
+    const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
+    const fd = new FormData(); fd.append("audio", blob, "dictare." + ext);
+    const out = await (await api("/speech/transcribe", { method: "POST", body: fd })).json();
+    if (!out.text) throw new Error("Nu am înțeles. Încearcă din nou, mai aproape de microfon.");
+    q.value = (q.value.trim() ? q.value.trimEnd() + " " : "") + out.text;
+    q.dispatchEvent(new Event("input")); q.focus();
+  } catch (e) { toast(e.message, "err"); }
+  finally { mic.classList.remove("busy"); mic.disabled = false; mic.setAttribute("aria-label", "Dictează întrebarea"); mic.title = "Dictează întrebarea (română, engleză sau orice altă limbă)"; }
+}
 $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
 $("newChat").onclick = () => { if (!busy) { resetChat(); q.focus(); } };
 
@@ -1157,20 +1222,28 @@ function renderStudy(enter = true) {
   const prep = Math.round(((knownN + s.correct) / Math.max(1, total + s.quiz.length)) * 100);
   const C = 2 * Math.PI * 40, off = C - C * (total ? knownN / total : 0);
   const cur = s.cards[s.queue[0]];
+  const choices = !!(cur && cur.options && cur.options.length === 4 && cur.correct != null), picked = s.cardPick ?? null;
   const deck = cur ? `
-      <div class="count">Cardul ${total - s.queue.length + 1} din ${total} · apasă pe card ca să-l întorci</div>
-      <div class="card3d ${s.flipped ? "flipped" : ""} ${enter ? "enter" : ""}" id="card3d">
-        <button class="flip" id="flipCard" aria-label="Întoarce cardul">
-          <div class="face front"><div class="tag">Întrebare${s.hard.has(cur.id) ? " · grea" : ""}</div><div class="q">${esc(cur.question)}</div><div class="hint2">${srcLabel(cur.source)}</div></div>
-          <div class="face back"><div class="tag">Răspuns</div><div class="a">${esc(cur.answer)}</div><div class="hint2">${srcLabel(cur.source)}</div></div>
-        </button>
+      <div class="count">Cardul ${total - s.queue.length + 1} din ${total} · ${choices ? "alege răspunsul corect" : "apasă pe card ca să-l întorci"}</div>
+      <div class="card3d ${choices ? "has-choices" : ""} ${s.flipped ? "flipped" : ""} ${enter ? "enter" : ""}" id="card3d">
+        <div class="flip" id="flipCard" role="button" tabindex="0" aria-label="Întoarce cardul">
+          <div class="face front"><div class="tag">Întrebare${s.hard.has(cur.id) ? " · grea" : ""}</div><div class="q">${esc(cur.question)}</div>
+            ${choices ? `<div class="choices">${cur.options.map((o, i) => {
+              const cls = picked === null ? "" : i === cur.correct ? "right" : i === picked ? "wrong" : "";
+              return `<button type="button" class="opt choice ${cls}" data-choice="${i}" ${picked !== null ? "disabled" : ""}><span class="l">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`;
+            }).join("")}</div>` : ""}
+            <div class="hint2">${srcLabel(cur.source)}</div></div>
+          <div class="face back"><div class="tag">${picked === null ? "Răspuns" : picked === cur.correct ? "Corect ✓" : "Greșit · răspunsul corect este"}</div>
+            ${choices && picked !== null ? `<div class="picked">${"ABCD"[cur.correct]}. ${esc(cur.options[cur.correct])}</div>` : ""}
+            <div class="a">${esc(cur.answer)}</div><div class="hint2">${srcLabel(cur.source)}</div></div>
+        </div>
       </div>
       <div class="deck-actions">
         <button class="btn btn-again" data-grade="again">Mai repetă</button>
         <button class="btn btn-hard" data-grade="hard">Greu</button>
         <button class="btn btn-know" data-grade="know">Știu ✓</button>
       </div>
-      <div class="kbd-hint"><kbd>Spațiu</kbd> întoarce · <kbd>1</kbd> mai repetă · <kbd>2</kbd> greu · <kbd>3</kbd> știu</div>`
+      <div class="kbd-hint">${choices ? "<kbd>A</kbd>–<kbd>D</kbd> alege · " : ""}<kbd>Spațiu</kbd> întoarce · <kbd>1</kbd> mai repetă · <kbd>2</kbd> greu · <kbd>3</kbd> știu</div>`
     : `<div class="done-box"><div class="big">🎉 ${knownN}/${total}</div><p style="color:var(--muted)">Ai terminat pachetul. ${s.hard.size ? `Ai marcat ${s.hard.size} carduri ca grele.` : "Le știi pe toate!"}</p>
        <div class="deck-actions">${s.hard.size ? '<button class="btn btn-primary" data-deck="hard">Repetă cele grele</button>' : ""}<button class="btn btn-ghost" data-deck="all">Ia-o de la capăt</button></div></div>`;
 
@@ -1207,15 +1280,30 @@ function grade(kind) {
   if (kind === "know") { s.known.add(id); s.hard.delete(id); }
   else if (kind === "hard") { s.hard.add(id); s.queue.push(id); }
   else { s.queue.splice(Math.min(2, s.queue.length), 0, id); }
-  s.flipped = false; renderStudy(); if (kind === "know") burst();
+  s.flipped = false; s.cardPick = null; renderStudy(); if (kind === "know") burst();
 }
 $("studyBody").addEventListener("click", (e) => {
   if (!study) return;
   const s = study;
+  const ch = e.target.closest("[data-choice]");
+  if (ch) {
+    const cur = s.cards[s.queue[0]];
+    if (!cur || (s.cardPick ?? null) !== null) return;
+    s.cardPick = +ch.dataset.choice;
+    const ok = s.cardPick === cur.correct;
+    if (ok) { s.streak++; s.best = Math.max(s.best, s.streak); } else { s.streak = 0; s.hard.add(cur.id); }
+    s.flipped = false; renderStudy(false); if (ok) burst();
+    // După o clipă cardul se întoarce și arată răspunsul (și explicația).
+    setTimeout(() => {
+      if (study !== s || s.cards[s.queue[0]] !== cur || s.cardPick === null) return;
+      s.flipped = true; $("card3d")?.classList.add("flipped");
+    }, ok ? 900 : 700);
+    return;
+  }
   if (e.target.closest("#flipCard")) { s.flipped = !s.flipped; $("card3d").classList.toggle("flipped", s.flipped); $("card3d").classList.remove("enter"); return; }
   const g = e.target.closest("[data-grade]"); if (g) { grade(g.dataset.grade); return; }
   const d = e.target.closest("[data-deck]");
-  if (d) { s.queue = d.dataset.deck === "hard" ? [...s.hard] : s.cards.map((c) => c.id); if (d.dataset.deck === "all") s.known.clear(); s.flipped = false; renderStudy(); return; }
+  if (d) { s.queue = d.dataset.deck === "hard" ? [...s.hard] : s.cards.map((c) => c.id); if (d.dataset.deck === "all") s.known.clear(); s.flipped = false; s.cardPick = null; renderStudy(); return; }
   const o = e.target.closest("[data-opt]");
   if (o && s.picked === null) {
     s.picked = +o.dataset.opt;
@@ -1228,7 +1316,9 @@ $("studyBody").addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => {
   if ($("study").classList.contains("hidden") || !study || !study.queue.length) return;
   if (e.target.closest("input, textarea")) return;
-  if (e.key === " ") { e.preventDefault(); $("flipCard")?.click(); }
+  const k = "abcd".indexOf(e.key.toLowerCase());
+  if (k >= 0 && e.key.length === 1) { document.querySelector(`[data-choice="${k}"]`)?.click(); return; }
+  if (e.key === " " || (e.key === "Enter" && e.target.id === "flipCard")) { e.preventDefault(); $("flipCard")?.click(); }
   else if (e.key === "1") grade("again"); else if (e.key === "2") grade("hard"); else if (e.key === "3") grade("know");
 });
 

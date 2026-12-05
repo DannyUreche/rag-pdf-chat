@@ -97,3 +97,13 @@ OPENAI_API_KEY = os.getenv("GROQ_API_KEY") if LLM_PROVIDER == "groq" else os.get
 OPENAI_MODEL = os.getenv("OPENAI_MODEL") or (
     "openai/gpt-oss-120b" if LLM_PROVIDER == "groq" else "gpt-4o-mini"
 )
+
+# Dictare vocală: Whisper prin orice API compatibil OpenAI. Groq îl oferă gratuit și recunoaște singur limba.
+if os.getenv("GROQ_API_KEY"):
+    _speech_default = (GROQ_BASE_URL, os.getenv("GROQ_API_KEY"), "whisper-large-v3-turbo")
+else:
+    _speech_default = ("https://api.openai.com/v1", os.getenv("OPENAI_API_KEY"), "whisper-1")
+SPEECH_BASE_URL = os.getenv("SPEECH_BASE_URL") or _speech_default[0]
+SPEECH_API_KEY = os.getenv("SPEECH_API_KEY") or _speech_default[1]
+SPEECH_MODEL = os.getenv("SPEECH_MODEL") or _speech_default[2]
+MAX_AUDIO_MB = _int("MAX_AUDIO_MB", 15)

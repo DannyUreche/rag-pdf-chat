@@ -103,6 +103,8 @@ class StudySource(BaseModel):
 class Flashcard(BaseModel):
     question: str
     answer: str
+    options: list[str] = []  # 4 variante de ales pe fața cardului (goală = card clasic)
+    correct: int | None = None  # indexul variantei corecte
     source: StudySource | None = None
 
 
@@ -118,3 +120,8 @@ class StudyResponse(BaseModel):
     flashcards: list[Flashcard]
     quiz: list[QuizQuestion]
     model: str | None = None
+
+
+class TranscriptionResponse(BaseModel):
+    text: str
+    language: str | None = None
