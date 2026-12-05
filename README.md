@@ -1,151 +1,295 @@
-# 🚀 RAG PDF Chat – Asynchronous RAG Engine
+<div align="center">
 
-A containerized, asynchronous Retrieval-Augmented Generation (RAG) application: upload PDFs, they are parsed, chunked and embedded in the background, then you can search them semantically and chat with them. Built with **FastAPI**, **Celery**, **Redis**, **PostgreSQL + pgvector** and **Claude** for answer generation.
+# ✦ Lumen
 
-## 🏗️ Architecture
+### Talk to your documents.
 
-```
-Browser (static UI at /)  ──►  FastAPI (async)  ──►  PostgreSQL + pgvector
-                                   │   ▲                    ▲
-                     .delay(doc_id)│   │ query embedding     │ chunks + vectors
-                                   ▼   │                    │
-                                 Redis ──► Celery worker ───┘
-                                           (PyMuPDF → chunking → sentence-transformers)
-                                   │
-                          Claude API (answer generation, streamed via SSE)
-```
+Upload a PDF and ask it anything, in any language. Every answer comes with its **exact source**: the page and the passage, highlighted in yellow right inside the PDF.
 
-* **Async REST API** – FastAPI; uploads return `202 Accepted` immediately.
-* **Background ingestion** – Celery workers (Redis broker) extract text per page with PyMuPDF, split it into overlapping chunks that keep their page number, embed them with the multilingual `paraphrase-multilingual-MiniLM-L12-v2` (384-d, runs locally; documents are re-embedded automatically when the model changes) and store them in pgvector. Document status moves `pending → processing → completed | failed`.
-* **Vector search** – cosine distance in PostgreSQL with an **HNSW** index; results are always scoped to the authenticated user's documents.
-* **Chat** – top-k chunks are passed to the LLM (a free local model via Ollama, or Claude) as numbered excerpts; the answer cites them (`[1]`, `[2]`) and is streamed token by token with Server-Sent Events. Works without an API key too (returns the retrieved excerpts).
-* **Auth** – registration + OAuth2 password flow with JWT bearer tokens, bcrypt password hashing.
-* **Web UI** – a single-page interface (login, upload, document status, chat with sources) served at `/`.
-* **Study mode** – flashcards and a multiple-choice quiz generated from your documents, each linked to its source page.
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-async-009688?logo=fastapi&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-pgvector-4169E1?logo=postgresql&logoColor=white)
+![Celery](https://img.shields.io/badge/Celery-Redis-37814A?logo=celery&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+![LLM](https://img.shields.io/badge/LLM-Groq_·_Claude_·_Ollama-8B5CF6)
+![Tests](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
 
-## 🛠️ Tech Stack
+<img src="docs/screenshots/03-chat-viewer.jpg" alt="A conversation with the cited passage highlighted in the PDF" width="100%">
 
-FastAPI · SQLAlchemy 2 (async, `asyncpg`; `psycopg2` in the worker) · Celery + Redis · PostgreSQL 16 + pgvector · PyMuPDF · sentence-transformers · Anthropic Python SDK · Docker Compose · pytest
+<sub>The interface is in Romanian; it works with documents and questions in any language.</sub>
 
-## 🚀 Quick Start (Docker)
+</div>
 
-```bash
+---
+
+## ✨ Features
+
+| | |
+|---|---|
+| 💬 **Chat with your PDFs** | Pick one PDF (or several) and ask questions. Answers stream in word by word and cite the excerpts they use: `[1]`, `[2]`. |
+| 📍 **Exact source, inside the PDF** | Click a source and the PDF opens on the right, on the right page, with the cited passage **highlighted in yellow**. Only the best source is shown by default; the rest are one click away. |
+| 💾 **Saved conversations** | Every conversation is saved automatically in the sidebar, grouped by day and searchable. Reopen one any time and pick up where you left off. |
+| 🎤 **Voice input in any language** | Click the microphone and speak Romanian, English or any other language. Transcription is done with Whisper. |
+| 🎓 **Study mode: scored tests** | Choose the PDF, the difficulty (easy / medium / hard) and 5–20 questions. You get a test with flip cards and a score out of 100. Tests are saved as "Test 1, Test 2…", and you can retake a whole test or practise only your mistakes. |
+| 🌍 **Multilingual** | Multilingual embeddings: ask in English about a Romanian PDF, or the other way round. |
+| 🔐 **Separate accounts** | JWT authentication and bcrypt-hashed passwords. Each user only sees their own documents, conversations and tests. |
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/01-landing.jpg" alt="Landing page"><br><sub><b>Landing page</b> with an animated demo</sub></td>
+    <td width="50%"><img src="docs/screenshots/02-picker.jpg" alt="Choosing the PDF"><br><sub><b>Choose the PDF</b> the conversation is about</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/04-test-setup.jpg" alt="Test setup"><br><sub><b>New test:</b> PDF, difficulty, number of questions</sub></td>
+    <td><img src="docs/screenshots/05-test-card.jpg" alt="A card flipped after a wrong answer"><br><sub><b>Wrong answer:</b> the card flips with the explanation and the page</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/06-test-result.jpg" alt="Test result"><br><sub><b>Score out of 100</b> and the history of attempts</sub></td>
+    <td><img src="docs/screenshots/07-test-review.jpg" alt="Wrong answers"><br><sub><b>Mistakes:</b> your answer, the correct one and the explanation</sub></td>
+  </tr>
+</table>
+
+---
+
+## 🚀 Getting started, step by step (Windows)
+
+### What you need
+
+1. **[Docker Desktop](https://www.docker.com/products/docker-desktop/)**, installed and running (the whale icon must be green).
+2. **[Git](https://git-scm.com/download/win)**.
+3. A free **Groq API key**: go to [console.groq.com/keys](https://console.groq.com/keys) and click *Create API Key*.
+
+> 💡 **PowerShell or cmd?** Check the window title or, in VS Code, the top right of the *Terminal* panel. Only copying files and searching the logs differ between the two; both variants are given below.
+
+### First run
+
+**1. Download the project and open its folder**
+
+```powershell
 git clone https://github.com/DannyUreche/rag-pdf-chat.git
 cd rag-pdf-chat
-cp .env.example .env        # add a GROQ_API_KEY (or ANTHROPIC_API_KEY) and a JWT_SECRET_KEY
-docker compose up --build
+```
+*(same in PowerShell and cmd)*
+
+**2. Create the `.env` configuration file**
+
+| PowerShell | cmd |
+|---|---|
+| `Copy-Item .env.example .env` | `copy .env.example .env` |
+
+**3. Put your Groq key in `.env`**
+
+```powershell
+notepad .env
+```
+Fill in `GROQ_API_KEY=` with your key, and put a long random string after `JWT_SECRET_KEY=`. Save and close.
+
+> ⚠️ `.env` stays on your computer: it is listed in `.gitignore` and never reaches GitHub. Never share your key.
+
+**4. Build and start the app**
+
+```powershell
+docker compose up -d --build
+```
+The first run takes a few minutes, because it downloads the images and the embedding model.
+
+**5. Check that everything is running**
+
+```powershell
+docker compose ps
+```
+You should see `rag_api`, `rag_worker`, `rag_postgres` and `rag_redis` as *Up* (*healthy*).
+
+**6. Open the app** 🎉
+
+👉 **http://localhost:8000**: click *Cont nou* (new account), create your account and upload your first PDF from the *Documente* (documents) panel.
+
+### Everyday use
+
+| What you want | Command (PowerShell and cmd) |
+|---|---|
+| ▶️ Start the app | `docker compose up -d` |
+| ⏹️ Stop the app | `docker compose stop` |
+| 🔄 Rebuild after a code change | `docker compose up -d --build` |
+| 📜 Follow the server logs | `docker compose logs -f api` *(Ctrl+C to exit)* |
+| 🩺 Check the status | `docker compose ps` |
+
+The interactive API documentation (Swagger) is at **http://localhost:8000/docs**.
+
+---
+
+## 🌍 Public link: show the app to someone in another city
+
+The app runs on your laptop, and a **Cloudflare tunnel** (free, no account needed) gives it a public address such as `https://some-random-words.trycloudflare.com`. The other person opens the link on any device, with nothing to install.
+
+**1. Start the app** (if it is not running already):
+
+```powershell
+docker compose up -d
 ```
 
-**Choosing the LLM** – the provider is picked from the key you set in `.env`:
+**2. Start the tunnel:**
 
-* **Groq (recommended)** – hosted, very fast, has a free tier. Create a key at [console.groq.com](https://console.groq.com/keys) and set `GROQ_API_KEY`. Nothing to install.
-* **Claude** – set `ANTHROPIC_API_KEY`; defaults to `claude-haiku-5-5` at `low` effort, the fastest option.
-* **Any OpenAI-compatible API** (OpenRouter, Together…) – `LLM_PROVIDER=openai` + `OPENAI_BASE_URL`, `OPENAI_API_KEY`, `OPENAI_MODEL`.
-* **Ollama** (free, local, slow on CPU) – install [Ollama](https://ollama.com), run `ollama pull qwen2.5:3b` and set `LLM_PROVIDER=ollama`. The containers reach it at `host.docker.internal:11434`.
-
-Open **http://localhost:8000** for the UI, or **http://localhost:8000/docs** for the interactive API docs. Tables and the `vector` extension are created automatically on startup.
-
-## ☁️ Free deployment (Koyeb + Neon)
-
-The root `Dockerfile` builds a lightweight image for free hosts with 512 MB of RAM:
-no PyTorch (embeddings run on the same model, ONNX int8, via `EMBEDDING_BACKEND=lite`),
-no Redis/Celery (PDFs are processed inside the API with `INLINE_PROCESSING=true`).
-It peaks at ~350 MB while indexing.
-
-1. Create a free Postgres database on [Neon](https://neon.tech) (pgvector is supported) and copy its connection string.
-2. On [Koyeb](https://www.koyeb.com): **Create Web Service → GitHub →** this repository, builder **Dockerfile**, instance **Free**, port **8000**.
-3. Add the environment variables (as secrets): `DATABASE_URL` (Neon string, used as-is), `GROQ_API_KEY`, `JWT_SECRET_KEY`.
-4. Health check path: `/health`.
-
-Local development keeps using `docker compose` (`docker/app.Dockerfile`, with Postgres, Redis and Celery workers).
-
-## 💻 Local development (without Docker for the app)
-
-```bash
-docker compose up -d db redis
-python -m venv .venv && source .venv/bin/activate
-pip install torch --index-url https://download.pytorch.org/whl/cpu   # optional: smaller CPU-only torch
-pip install -r requirements.txt
-uvicorn app.main:app --reload                                        # terminal 1
-celery -A app.celery_worker.celery_app worker --loglevel=info        # terminal 2
+```powershell
+docker compose --profile share up -d tunnel
 ```
 
-On Windows, start the worker with `--pool=solo`.
+**3. Wait about 10 seconds, then print the link:**
+
+| PowerShell | cmd |
+|---|---|
+| `docker logs rag_tunnel 2>&1 \| Select-String trycloudflare` | `docker logs rag_tunnel 2>&1 \| findstr trycloudflare` |
+
+The link is the `https://….trycloudflare.com` address on the **last** line printed. If nothing shows up, wait a few more seconds and run the command again.
+
+<details>
+<summary><b>PowerShell: print only the link</b></summary>
+
+```powershell
+docker logs --since 5m rag_tunnel 2>&1 | Select-String -Pattern 'https://\S+trycloudflare\.com' | ForEach-Object { $_.Matches.Value } | Select-Object -Last 1
+```
+</details>
+
+**4. Test the link.** Open it in a private window (Ctrl+Shift+N) or on your phone using mobile data, to see it exactly as the other person will. Then send it.
+
+**5. When you are done, stop the tunnel:**
+
+```powershell
+docker compose --profile share stop tunnel
+```
+
+> 📌 **Keep in mind**
+> - The link only works while your laptop is on, not asleep, and Docker is running.
+> - Every time the tunnel restarts you get a **new** link.
+> - Questions, voice input and tests use your Groq key, so they count against your free quota.
+> - `docker compose stop` does **not** stop the tunnel. To stop everything, tunnel included, run `docker compose --profile share stop`.
+
+---
+
+## 🏗️ How it works
+
+```mermaid
+flowchart LR
+    U["🌐 Browser<br/>single-page UI"] -- "REST + SSE" --> A["⚡ FastAPI<br/>async"]
+    A -- "upload → task" --> R[("Redis")]
+    R --> W["⚙️ Celery worker"]
+    W -- "PyMuPDF → chunks<br/>→ embeddings" --> P[("PostgreSQL<br/>+ pgvector")]
+    A -- "vector search<br/>HNSW · cosine" --> P
+    A -- "numbered excerpts" --> L["🧠 LLM<br/>Groq / Claude / Ollama"]
+    L -- "cited answer<br/>token by token" --> A
+    A -- "audio" --> WH["🎤 Whisper"]
+```
+
+1. **Upload.** The PDF is saved and the API answers immediately with `202 Accepted`. A Celery worker extracts the text page by page (PyMuPDF), splits it into overlapping chunks that keep their page number, embeds them with the multilingual `paraphrase-multilingual-MiniLM-L12-v2` model (384 dimensions, runs locally) and stores them in pgvector. Document status: `pending → processing → completed | failed`.
+2. **Question.** The question is embedded and PostgreSQL finds the closest chunks (cosine distance, HNSW index), only among the user's own documents.
+3. **Answer.** The chunks are sent to the LLM as numbered excerpts. The answer cites them and is streamed to the browser token by token over Server-Sent Events.
+4. **Source in the PDF.** The server renders the page as an image and locates the cited passage by matching word trigrams; the browser underlines those rectangles in yellow.
+5. **Tests.** From excerpts spread across the whole document, the LLM writes 4-option questions at the chosen level. A second pass proofreads the language against the original text. Options are shuffled, and grading and scoring happen on the server.
+
+## 🛠️ Tech stack
+
+| Area | Technologies |
+|---|---|
+| **Backend** | FastAPI, async SQLAlchemy 2 (`asyncpg`), Pydantic, Server-Sent Events |
+| **Background jobs** | Celery + Redis |
+| **Database** | PostgreSQL 16 + pgvector (HNSW index) |
+| **PDF** | PyMuPDF: text extraction, page rendering, highlighting |
+| **Embeddings** | sentence-transformers (PyTorch), or ONNX Runtime + SentencePiece (the "lite" build) |
+| **LLM** | Groq (`openai/gpt-oss-120b`), any OpenAI-compatible API, Claude, Ollama |
+| **Voice** | Whisper (`whisper-large-v3-turbo` on Groq) |
+| **Security** | JWT (OAuth2 password flow), bcrypt |
+| **Frontend** | Plain HTML + CSS + JavaScript, no framework, served by FastAPI |
+| **Infrastructure** | Docker Compose, Cloudflare tunnel, pytest |
 
 ## 📡 API
 
+<details>
+<summary><b>All endpoints</b> (full details at <code>/docs</code>)</summary>
+
 | Method | Endpoint | Description |
 |---|---|---|
-| `POST` | `/users/` | Register (`email`, `password` ≥ 8 chars) |
-| `POST` | `/auth/token` | Login (form fields `username`=email, `password`) → JWT |
+| `POST` | `/users/` | Register (`email`, `password` ≥ 8 characters) |
+| `POST` | `/auth/token` | Log in (form: `username` = email, `password`) → JWT |
 | `GET` | `/users/me` | Current user |
-| `POST` | `/documents/upload` | Upload a PDF (multipart `file`) → `202` + `document_id`, `task_id` |
-| `GET` | `/documents` | List your documents with status, pages, chunks |
-| `GET` | `/documents/{id}` | Document status |
-| `POST` | `/documents/{id}/reprocess` | Re-run ingestion |
-| `DELETE` | `/documents/{id}` | Delete document, its chunks and file |
+| `POST` | `/documents/upload` | Upload a PDF (multipart `file`) → `202` |
+| `GET` | `/documents` | Your documents, with status, pages and chunks |
+| `GET` / `DELETE` | `/documents/{id}` | Document status / delete it (with its chunks and file) |
+| `POST` | `/documents/{id}/reprocess` | Run ingestion again |
+| `GET` | `/documents/{id}/file` | The original PDF |
+| `GET` | `/documents/{id}/pages/{n}/image` | Page `n` as a PNG image |
+| `GET` | `/documents/{id}/pages/{n}/highlights?chunk_id=` | Rectangles of the cited passage on that page |
 | `POST` | `/search` | Semantic search: `{query, top_k, document_ids?}` |
-| `POST` | `/chat` | RAG answer: `{question, top_k, document_ids?, history?}` → `{answer, sources}` |
-| `POST` | `/chat/stream` | Same, streamed as SSE events `sources`, `token`…, `done` |
-| `POST` | `/study/generate` | Flashcards + multiple-choice quiz from your documents: `{document_ids?, num_cards, num_questions}` |
-| `GET` | `/health` | API + database health |
+| `POST` | `/chat` | Full RAG answer: `{question, document_ids?, history?}` |
+| `POST` | `/chat/stream` | Streamed answer (SSE: `conversation`, `sources`, `token`, `done`), saved to a conversation |
+| `GET` / `POST` | `/conversations` | List conversations / create one |
+| `GET` / `PATCH` / `DELETE` | `/conversations/{id}` | Messages / rename or change documents / delete |
+| `POST` | `/speech/transcribe` | Transcribe audio (any language) |
+| `GET` / `POST` | `/study/tests` | Your tests / new test: `{document_ids?, difficulty, num_questions}` |
+| `GET` / `DELETE` | `/study/tests/{id}` | A test with its attempt history / delete it |
+| `POST` | `/study/tests/{id}/attempts` | Submit answers → score out of 100 and the wrong questions |
+| `POST` | `/study/generate` | Flashcards and a quick quiz |
+| `GET` | `/health` | API and database health |
 
-Example:
-
-```bash
-curl -X POST localhost:8000/users/ -H 'Content-Type: application/json' -d '{"email":"me@example.com","password":"secret123"}'
-TOKEN=$(curl -s -X POST localhost:8000/auth/token -d 'username=me@example.com&password=secret123' | python -c 'import sys,json;print(json.load(sys.stdin)["access_token"])')
-curl -X POST localhost:8000/documents/upload -H "Authorization: Bearer $TOKEN" -F file=@paper.pdf
-curl -X POST localhost:8000/chat -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' -d '{"question":"What is the main contribution?"}'
-```
+</details>
 
 ## ⚙️ Configuration
 
+All settings go in `.env`. The most important ones:
+
 | Variable | Default | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `postgresql+asyncpg://rag_user:rag_password@localhost:5432/rag_db` | Async DB URL (worker derives a `psycopg2` URL) |
-| `REDIS_URL` | `redis://localhost:6379/0` | Celery broker/backend |
-| `JWT_SECRET_KEY` | `change-me-in-production` | **Change it** |
-| `LLM_PROVIDER` | `groq` / `anthropic` if that key is set, else `ollama` | `groq`, `openai`, `anthropic` or `ollama` |
-| `GROQ_API_KEY` | – | Groq key (free tier) |
-| `OPENAI_BASE_URL` / `OPENAI_API_KEY` / `OPENAI_MODEL` | Groq URL / – / `openai/gpt-oss-120b` | Any OpenAI-compatible API |
-| `ANTHROPIC_API_KEY` | – | Needed for `LLM_PROVIDER=anthropic` |
-| `LLM_MODEL` / `LLM_EFFORT` | `claude-haiku-5-5` / `low` | Claude model and effort level |
-| `OLLAMA_BASE_URL` / `OLLAMA_MODEL` / `OLLAMA_KEEP_ALIVE` | `http://localhost:11434` / `qwen2.5:3b` / `30m` | Local model settings |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` / `TOP_K` | `800` / `150` / `4` | Chunking (characters) and excerpts per answer |
-| `EMBEDDING_BACKEND` | `torch` | `onnx` is ~2-3x faster on CPU (needs `pip install "optimum[onnxruntime]"`) |
-| `WORKER_CONCURRENCY` | `2` | PDFs processed in parallel; CPU threads are split between them |
-| `WARMUP_ON_STARTUP` | `true` | Load the embedding and Ollama models at startup |
-| `MAX_UPLOAD_MB` | `50` | Upload size limit |
-| `UPLOAD_DIR` | `uploaded_files` | Where PDFs are stored |
+| `GROQ_API_KEY` | – | Groq key: used for the LLM and for Whisper |
+| `JWT_SECRET_KEY` | `change-me-…` | **Change it** to a long random string |
+| `LLM_PROVIDER` | picked from the key you set | `groq`, `openai`, `anthropic` or `ollama` |
+| `OPENAI_MODEL` | `openai/gpt-oss-120b` | Model for `groq` / `openai` |
+| `ANTHROPIC_API_KEY`, `LLM_MODEL` | – , `claude-haiku-5-5` | For Claude |
+| `OLLAMA_MODEL` | `qwen2.5:3b` | Free local model (slower on CPU) |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` / `TOP_K` | `800` / `150` / `4` | Chunk size and how many excerpts reach the LLM |
+| `EMBEDDING_BACKEND` | `torch` | `onnx` is 2–3× faster on CPU; `lite` is the build without PyTorch |
+| `WORKER_CONCURRENCY` | `2` | PDFs processed in parallel |
+| `MAX_UPLOAD_MB` | `50` | Maximum PDF size |
+
+## ☁️ Free hosting (512 MB RAM)
+
+The root `Dockerfile` builds a **lite** image for free hosting tiers:
+
+- no PyTorch: the same embedding model runs as ONNX int8 (`EMBEDDING_BACKEND=lite`);
+- no Redis or Celery: PDFs are processed inside the API (`INLINE_PROCESSING=true`).
+
+It peaks at about 350 MB while indexing. It runs on any service that can build a `Dockerfile` (for example Azure for Students), together with a free Postgres database that supports pgvector, such as [Neon](https://neon.tech). Set `DATABASE_URL`, `GROQ_API_KEY` and `JWT_SECRET_KEY`, use port `8000` and the `/health` health check.
 
 ## 🧪 Tests
 
-```bash
-pip install pytest
+```powershell
+pip install -r requirements.txt pytest
 pytest
 ```
 
-Unit tests cover chunking, password hashing/JWT and prompt building. `tests/test_api.py` is an end-to-end test (register → login → upload → ingestion → search → chat → user isolation → delete) that needs a PostgreSQL with pgvector, using the `rag_test` database (override with `DATABASE_URL`); it is skipped if the database is unreachable. Embeddings and Celery are replaced with deterministic, synchronous fakes so it runs fast.
+Unit tests cover text chunking, security (passwords, JWT), prompt building, PDF highlighting, transcription and test generation (parsing, proofreading, scoring). `tests/test_api.py` runs the whole flow: register → log in → upload → indexing → search → chat → scored tests → user isolation → delete. It only runs against a database whose name ends in `_test` (`rag_test` by default) and skips any other database, so it can never wipe real data.
 
 ## 📁 Project layout
 
 ```
 app/
-  main.py           FastAPI app, lifespan (DB init), UI route, health
-  config.py         settings from environment variables
-  models.py         User, Document (status), DocumentChunk (vector + HNSW index)
-  chunking.py       PDF text extraction and overlapping chunking
-  embeddings.py     lazily loaded sentence-transformers model
-  celery_worker.py  ingestion task
-  rag.py            vector retrieval + answer generation (Groq/OpenAI-compatible, Claude, Ollama)
-  study.py          flashcard and quiz generation
-  routers/          auth, users, documents, chat/search, study
-  static/index.html web UI
-tests/
+├── main.py            FastAPI app, startup, UI, /health
+├── config.py          settings from environment variables
+├── models.py          User, Document, DocumentChunk (vector + HNSW), Conversation, StudyTest…
+├── chunking.py        text extraction and chunking
+├── embeddings.py      embedding model (torch / onnx / lite)
+├── celery_worker.py   background PDF processing
+├── rag.py             vector search and answer generation
+├── pdf_view.py        page rendering and cited-passage highlighting
+├── study.py           test generation, proofreading and scoring
+├── routers/           auth, users, documents, chat, conversations, study, speech
+└── static/index.html  web interface
+tests/                 pytest
+docs/screenshots/      the screenshots in this README
 ```
 
 ## ⚠️ Limitations
 
-* Scanned PDFs without a text layer are marked `failed` (no OCR).
-* Chat history is kept by the client and sent with each request; it is not stored server-side.
+- Scanned PDFs without a text layer are marked `failed` (there is no OCR).
+- The language quality of generated tests depends on the LLM; on the hard level a few grammar slips can still get through.
+- Groq's free tier has per-minute limits; when they are hit the app shows a message and you can retry a few seconds later.
