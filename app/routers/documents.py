@@ -1,15 +1,17 @@
 import os
 import uuid
 
-from fastapi import APIRouter, Depends, File, HTTPException, Response, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, Response, UploadFile, status
+from fastapi.concurrency import run_in_threadpool
+from fastapi.responses import FileResponse
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app import config
+from app import config, pdf_view
 from app.celery_worker import enqueue_processing
 from app.database import get_db
-from app.models import Document, DocumentStatus, User
+from app.models import Document, DocumentChunk, DocumentStatus, User
 from app.repository import DocumentRepository
-from app.schemas import DocumentResponse, UploadResponse
+from app.schemas import DocumentResponse, PageHighlights, UploadResponse
 from app.security import get_current_user
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
@@ -128,3 +130,58 @@ async def delete_document(
     if file_path and os.path.exists(file_path):
         os.remove(file_path)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+def _readable_file(doc: Document) -> str:
+    if not doc.file_path or not os.path.exists(doc.file_path):
+        raise HTTPException(status_code=410, detail="Fișierul PDF nu mai este disponibil pe server.")
+    return doc.file_path
+
+
+@router.get("/{document_id}/file")
+async def download_document(
+    document_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    doc = await _get_owned(document_id, current_user, db)
+    return FileResponse(_readable_file(doc), media_type="application/pdf", filename=doc.filename,
+                        content_disposition_type="inline")
+
+
+@router.get("/{document_id}/pages/{page_number}/image")
+async def page_image(
+    document_id: str,
+    page_number: int,
+    zoom: float = Query(1.6, ge=0.5, le=3.0),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Pagina randată ca PNG (pentru vizualizatorul din dreapta)."""
+    doc = await _get_owned(document_id, current_user, db)
+    try:
+        png = await run_in_threadpool(pdf_view.render_page_png, _readable_file(doc), page_number, zoom)
+    except IndexError:
+        raise HTTPException(status_code=404, detail="Pagina nu există.") from None
+    return Response(content=png, media_type="image/png", headers={"Cache-Control": "private, max-age=3600"})
+
+
+@router.get("/{document_id}/pages/{page_number}/highlights", response_model=PageHighlights)
+async def page_highlights(
+    document_id: str,
+    page_number: int,
+    chunk_id: str | None = None,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
+    """Dimensiunile paginii și zonele fragmentului `chunk_id`, de colorat cu galben."""
+    doc = await _get_owned(document_id, current_user, db)
+    text = None
+    if chunk_id:
+        chunk = await db.get(DocumentChunk, chunk_id)
+        if chunk is not None and chunk.document_id == doc.id:
+            text = chunk.text_content
+    try:
+        return await run_in_threadpool(pdf_view.highlight_rects, _readable_file(doc), page_number, text)
+    except IndexError:
+        raise HTTPException(status_code=404, detail="Pagina nu există.") from None
