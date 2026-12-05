@@ -1,3 +1,5 @@
+import logging
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -18,6 +20,7 @@ from app.schemas import (
 )
 from app.security import get_current_user
 
+logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/study", tags=["Study"])
 
 
@@ -90,6 +93,7 @@ async def create_test(
             db, current_user.id, doc_ids, req.difficulty, req.num_questions
         )
     except study.StudyError as exc:
+        logger.warning("Testul nu a putut fi generat: %s", exc)
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     last = await db.scalar(select(func.max(StudyTest.number)).where(StudyTest.owner_id == current_user.id))
     number = (last or 0) + 1

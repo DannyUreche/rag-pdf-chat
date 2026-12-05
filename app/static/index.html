@@ -443,7 +443,7 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 }
 @media (max-width: 860px) { .workspace, .workspace.viewing { grid-template-columns: 1fr; } }
 
-/* ---------- Study mode ---------- */
+/* ---------- Study mode: teste ---------- */
 .study-btn { background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.45); color: #e4dcff; }
 .study-btn:hover { background: rgba(139,92,246,.24); border-color: rgba(139,92,246,.7); }
 .study-banner { display: flex; align-items: center; gap: 14px; max-width: 640px; margin: 14px auto 0; padding: 14px 16px; border-radius: 16px; text-align: left; width: 100%;
@@ -451,40 +451,169 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .study-banner:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.7); }
 .study-banner .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: grid; place-items: center; flex: none; }
 .study-banner b { display: block; font-size: 14.5px; } .study-banner span { font-size: 12.5px; color: var(--muted); }
-#study { min-height: 0; overflow-y: auto; padding: 22px clamp(16px, 4vw, 48px) 32px; }
-.study-wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
-.study-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
-.study-head h2 { margin: 0; font-size: 26px; letter-spacing: -.03em; font-weight: 600; }
-.study-head h2 em { font-family: var(--serif); font-weight: 400; background: linear-gradient(100deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.study-head .scope-t { color: var(--faint); font-size: 13px; }
-.study-head .grow { flex: 1; }
-.kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-.kpi { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 18px; }
-.kpi .big { font-size: 24px; font-weight: 600; letter-spacing: -.03em; }
-.kpi .sm { font-size: 12.5px; color: var(--faint); }
-.ring { width: 56px; height: 56px; flex: none; }
-.ring circle { fill: none; stroke-width: 9; }
-.ring .bg { stroke: rgba(255,255,255,.08); }
-.ring .fg { stroke: url(#ringGrad); stroke-linecap: round; transition: stroke-dashoffset .7s var(--ease); }
-.flame { width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; background: rgba(251,191,36,.12); flex: none; }
-.flame.on { animation: flame 1.3s ease-in-out infinite; }
-@keyframes flame { 50% { transform: scale(1.1) rotate(4deg); } }
-.prep { flex: 1; } .prep .bar { height: 8px; border-radius: 8px; background: rgba(255,255,255,.08); overflow: hidden; margin: 8px 0 6px; }
-.prep .bar i { display: block; height: 100%; width: 0; background: var(--grad); transition: width .7s var(--ease); }
-.study-main { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
-.deck { display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 22px; border-radius: 22px; position: relative; overflow: hidden; }
-.deck .count { font-size: 13px; color: var(--faint); }
+
+#study { display: grid; grid-template-columns: 320px minmax(0, 1fr); min-height: 0; }
+.study-side { gap: 14px; }
+.back-chat { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 6px 4px 2px; border-radius: 8px; cursor: pointer; transition: color .2s, transform .2s; }
+.back-chat:hover { color: var(--text); transform: translateX(-2px); }
+.study-brand { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; border: 1px solid rgba(139,92,246,.35); background: linear-gradient(130deg, rgba(139,92,246,.18), rgba(34,211,238,.06)); }
+.study-brand .ic { width: 40px; height: 40px; border-radius: 12px; background: var(--grad); display: grid; place-items: center; flex: none; box-shadow: 0 10px 24px -10px rgba(139,92,246,.9); }
+.study-brand b { display: block; font-size: 15px; } .study-brand small { color: var(--muted); font-size: 12px; }
+.test-item { padding-right: 60px; }
+.test-item .ct { display: flex; align-items: center; gap: 8px; }
+.lvl-tag { font: 600 10px var(--mono); letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 99px; border: 1px solid; }
+.lvl-usor { color: #6ee7b7; border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.08); }
+.lvl-mediu { color: #fcd34d; border-color: rgba(251,191,36,.4); background: rgba(251,191,36,.08); }
+.lvl-greu { color: #fda4af; border-color: rgba(251,113,133,.45); background: rgba(251,113,133,.08); }
+.test-item .sc { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); min-width: 38px; text-align: center; font: 700 12.5px var(--mono); padding: 5px 7px; border-radius: 10px; transition: opacity .2s; }
+.test-item:hover .sc, .test-item:focus-within .sc { opacity: 0; }
+.sc.good { color: #34d399; background: rgba(52,211,153,.12); } .sc.mid { color: #fbbf24; background: rgba(251,191,36,.12); }
+.sc.bad { color: #fb7185; background: rgba(251,113,133,.12); } .sc.new { color: var(--faint); background: var(--surface); font-weight: 600; font-size: 10.5px; }
+
+.study-stage { position: relative; overflow-y: auto; padding: 30px clamp(16px, 4vw, 56px) 48px; }
+.study-stage .confetti { position: absolute; inset: 0 0 auto 0; height: 460px; z-index: 5; }
+#stageBody { max-width: 860px; margin: 0 auto; animation: panelIn .4s var(--ease); }
+.kick { font: 600 11px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #c4b5fd; }
+.stage-h2 { margin: 6px 0 0; font-size: clamp(26px, 3vw, 36px); letter-spacing: -.035em; font-weight: 600; line-height: 1.1; }
+.stage-h2 em { font-family: var(--serif); font-weight: 400; background: linear-gradient(100deg, #c4b5fd, #67e8f9); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.stage-p { color: var(--muted); margin: 10px 0 0; font-size: 15px; max-width: 560px; }
+
+/* setup */
+.setup { display: flex; flex-direction: column; gap: 16px; }
+.setup-hero { margin-bottom: 6px; }
+.setup-step { padding: 18px 20px 20px; border-radius: 20px; animation: docIn .45s var(--ease) both; }
+.setup-step:nth-of-type(2) { animation-delay: 60ms; } .setup-step:nth-of-type(3) { animation-delay: 120ms; }
+.step-h { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+.step-h .n { width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font: 700 13px var(--mono); color: #fff; background: var(--grad); flex: none; }
+.step-h b { font-size: 15.5px; } .step-h small { display: block; color: var(--faint); font-size: 12.5px; }
+.pick-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; }
+.pick:focus-visible, .lvl-card:focus-visible, .cnt:focus-visible { outline: 2px solid #a78bfa; outline-offset: 2px; }
+.lvls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.lvl-card { --c: 139,92,246; position: relative; text-align: left; padding: 16px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: .25s var(--ease); display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.lvl-card[data-lvl="usor"] { --c: 52,211,153; } .lvl-card[data-lvl="mediu"] { --c: 251,191,36; } .lvl-card[data-lvl="greu"] { --c: 251,113,133; }
+.lvl-card:hover { transform: translateY(-3px); border-color: rgba(var(--c), .5); }
+.lvl-card.on { border-color: rgba(var(--c), .85); background: linear-gradient(150deg, rgba(var(--c), .2), rgba(var(--c), .04)); box-shadow: 0 16px 40px -22px rgba(var(--c), 1), inset 0 0 0 1px rgba(var(--c), .35); }
+.lvl-card .em { font-size: 24px; line-height: 1; margin-bottom: 6px; transition: transform .3s var(--ease); }
+.lvl-card.on .em { transform: scale(1.15) rotate(-6deg); }
+.lvl-card b { font-size: 15px; } .lvl-card small { color: var(--muted); font-size: 12.5px; line-height: 1.4; }
+.lvl-card .bars { display: flex; gap: 4px; margin-top: 10px; }
+.lvl-card .bars i { height: 5px; flex: 1; border-radius: 4px; background: rgba(255,255,255,.1); }
+.lvl-card .bars i.f { background: rgb(var(--c)); }
+.counts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.cnt { padding: 14px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 600 24px var(--sans, inherit); letter-spacing: -.03em; cursor: pointer; transition: .25s var(--ease); display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cnt small { font: 500 11.5px var(--mono); color: var(--faint); letter-spacing: 0; }
+.cnt:hover { transform: translateY(-2px); border-color: rgba(139,92,246,.55); }
+.cnt.on { background: var(--grad); border-color: transparent; color: #fff; box-shadow: 0 14px 34px -14px rgba(99,102,241,1); }
+.cnt.on small { color: rgba(255,255,255,.8); }
+.setup-go { position: sticky; bottom: -48px; margin: 4px -8px 0; padding: 14px 8px 18px; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; background: linear-gradient(180deg, transparent, rgba(8,8,14,.92) 30%); }
+.setup-go .sum { flex: 1; min-width: 220px; color: var(--muted); font-size: 13.5px; }
+.setup-go .sum b { color: var(--text); font-weight: 600; }
+.go-btn { padding: 15px 26px; font-size: 15.5px; border-radius: 16px; gap: 10px; }
+.go-btn .sp { animation: spin 3s linear infinite; display: inline-block; }
+
+/* generare */
+.gen { text-align: center; padding: 70px 20px; border-radius: 24px; }
+.gen h3 { margin: 0; font-size: 20px; letter-spacing: -.02em; }
+.gen-steps { display: flex; flex-direction: column; gap: 10px; max-width: 320px; margin: 22px auto 0; text-align: left; }
+.gen-steps div { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--faint); transition: color .3s; }
+.gen-steps div i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--border-strong); flex: none; transition: .3s; }
+.gen-steps div.on { color: var(--text); } .gen-steps div.on i { border-color: #a78bfa; border-top-color: transparent; animation: spin .8s linear infinite; }
+.gen-steps div.ok { color: var(--muted); } .gen-steps div.ok i { border-color: #34d399; background: #34d399; }
+
+/* rulare */
+.run-top { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; }
+.run-top .grow { flex: 1; }
+.run-top h2 { margin: 4px 0 0; font-size: 26px; letter-spacing: -.03em; font-weight: 600; }
+.run-top h2 span { color: var(--faint); font-weight: 500; }
+.run-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font: 600 12px var(--mono); padding: 7px 11px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface); color: var(--muted); }
+.chip.ok { color: #6ee7b7; border-color: rgba(52,211,153,.35); }
+.btn.sm { padding: 7px 12px; font-size: 13px; }
+.segs { display: flex; gap: 4px; margin-bottom: 22px; }
+.segs i { flex: 1; height: 6px; border-radius: 6px; background: rgba(255,255,255,.08); transition: background .4s var(--ease), transform .3s; }
+.segs i.cur { background: rgba(167,139,250,.55); transform: scaleY(1.5); }
+.segs i.r { background: #34d399; } .segs i.w { background: #fb7185; }
+.card3d.test-card { width: 100%; height: 420px; margin: 0 auto; }
+.test-card .face { overflow-y: auto; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.2) transparent; }
+.test-card .face::-webkit-scrollbar { width: 6px; } .test-card .face::-webkit-scrollbar-thumb { background: rgba(255,255,255,.2); border-radius: 6px; }
+.test-card .face.back { justify-content: flex-start; padding: 26px 28px; }
+.test-card.ok .face.back { background: linear-gradient(140deg, #047857, #0d9488 55%, #0891b2); box-shadow: 0 30px 70px -30px rgba(16,185,129,.9); }
+.test-card.ko .face.back { background: linear-gradient(140deg, #9f1239, #be185d 50%, #6d28d9); box-shadow: 0 30px 70px -30px rgba(225,29,72,.8); }
+.test-card .verdict { font-size: 26px; font-weight: 700; letter-spacing: -.03em; margin-top: 8px; }
+.back-row { display: flex; gap: 10px; margin-top: auto; padding-top: 16px; align-items: center; flex-wrap: wrap; }
+.btn-white { background: #fff; color: #1e1b4b; font-weight: 600; box-shadow: 0 10px 30px -12px rgba(0,0,0,.8); }
+.btn-white:hover { transform: translateY(-1px); }
+.btn-clear { background: rgba(255,255,255,.14); color: #fff; border: 1px solid rgba(255,255,255,.25); }
+.face .why { margin-top: 14px; font-size: 14.5px; line-height: 1.55; color: rgba(255,255,255,.92); padding: 12px 14px; border-radius: 12px; background: rgba(0,0,0,.18); }
+.face.back .src-pill { color: rgba(255,255,255,.8); }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* rezultat */
+.res-hero { display: flex; gap: 30px; align-items: center; padding: 28px; border-radius: 26px; position: relative; overflow: hidden; }
+.res-hero::before { content: ""; position: absolute; width: 320px; height: 320px; left: -90px; top: -110px; border-radius: 50%; background: radial-gradient(circle, rgba(var(--rc, 139,92,246), .35), transparent 65%); pointer-events: none; }
+.score-ring { position: relative; width: 190px; height: 190px; flex: none; }
+.score-ring svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+.score-ring circle { fill: none; stroke-width: 11; }
+.score-ring .bg { stroke: rgba(255,255,255,.08); }
+.score-ring .fg { stroke: url(#ringGrad); stroke-linecap: round; transition: stroke-dashoffset 1.4s var(--ease); }
+.score-ring .num { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; }
+.score-ring .num b { display: block; font-size: 54px; font-weight: 700; letter-spacing: -.05em; line-height: 1; }
+.score-ring .num small { font: 500 13px var(--mono); color: var(--faint); }
+.res-txt { position: relative; flex: 1; min-width: 0; }
+.res-txt h2 { margin: 6px 0 6px; font-size: 30px; letter-spacing: -.035em; font-weight: 600; }
+.res-txt p { margin: 0; color: var(--muted); font-size: 15px; }
+.res-txt p b { color: var(--text); }
+.res-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+.res-actions .btn { padding: 11px 16px; font-size: 14px; }
+.btn-warn { background: rgba(251,113,133,.12); border: 1px solid rgba(251,113,133,.45); color: #fecdd3; }
+.btn-warn:hover { background: rgba(251,113,133,.2); border-color: rgba(251,113,133,.7); }
+.btn-ok { background: rgba(52,211,153,.12); border: 1px solid rgba(52,211,153,.45); color: #a7f3d0; }
+.res-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.res-card { padding: 18px 20px; border-radius: 20px; }
+.res-card h3 { margin: 0 0 14px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; }
+.res-card h3 span { font: 500 12px var(--mono); text-transform: none; letter-spacing: 0; color: var(--faint); }
+.dots { display: flex; flex-wrap: wrap; gap: 8px; }
+.dots button { width: 38px; height: 38px; border-radius: 12px; border: 1px solid; font: 700 13px var(--mono); cursor: pointer; transition: transform .2s var(--ease); animation: hitIn .35s var(--ease) both; }
+.dots button:hover { transform: translateY(-2px); }
+.dots .r { color: #6ee7b7; border-color: rgba(52,211,153,.45); background: rgba(52,211,153,.1); }
+.dots .w { color: #fda4af; border-color: rgba(251,113,133,.5); background: rgba(251,113,133,.1); }
+.hist { display: flex; align-items: flex-end; gap: 8px; height: 120px; }
+.hist div { flex: 1; max-width: 44px; display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.hist i { width: 100%; border-radius: 8px 8px 4px 4px; background: rgba(255,255,255,.12); min-height: 4px; transform-origin: bottom; animation: grow .7s var(--ease) both; }
+.hist .last i { background: var(--grad); box-shadow: 0 8px 20px -8px rgba(139,92,246,.9); }
+.hist span { font: 600 11px var(--mono); color: var(--faint); }
+.hist .last span { color: var(--text); }
+@keyframes grow { from { transform: scaleY(0); } }
+
+/* greșeli */
+.rev { padding: 18px 20px; border-radius: 20px; margin-bottom: 12px; animation: docIn .4s var(--ease) both; }
+.rev .rq { display: flex; gap: 12px; font-size: 16px; font-weight: 600; line-height: 1.4; letter-spacing: -.01em; }
+.rev .rq .n { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font: 700 12.5px var(--mono); color: #fda4af; background: rgba(251,113,133,.12); border: 1px solid rgba(251,113,133,.4); }
+.rev .ropts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 14px 0 0 42px; }
+.rev .opt { cursor: default; font-size: 14px; position: relative; }
+.rev .opt.dim { opacity: .45; }
+.rev .opt em { margin-left: auto; font: 600 10px var(--mono); font-style: normal; text-transform: uppercase; letter-spacing: .06em; padding-left: 8px; white-space: nowrap; align-self: center; }
+.rev .opt.right em { color: #6ee7b7; } .rev .opt.wrong em { color: #fda4af; }
+.rev .opt.wrong { animation: none; }
+.rev .explain { margin: 10px 0 0 42px; }
+.rev .src-pill { margin-left: 42px; }
+.all-good { text-align: center; padding: 50px 20px; border-radius: 22px; }
+.all-good .big { font-size: 54px; }
+.study-empty { text-align: center; padding: 60px 20px; border-radius: 24px; }
+.study-empty p { color: var(--muted); max-width: 420px; margin: 10px auto 22px; }
+
+/* elemente comune folosite de card */
 .card3d { width: min(560px, 100%); height: 300px; perspective: 1400px; position: relative; }
-.card3d .flip { position: absolute; inset: 0; border: 0; padding: 0; background: none; cursor: pointer; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.2,.8,.2,1); color: inherit; font: inherit; }
+.card3d .flip { position: absolute; inset: 0; border: 0; padding: 0; background: none; transform-style: preserve-3d; transition: transform .75s cubic-bezier(.2,.8,.2,1); color: inherit; font: inherit; }
 .card3d.flipped .flip { transform: rotateY(180deg); }
-.card3d.has-choices { height: 430px; }
 .has-choices .face { padding: 24px 26px; justify-content: flex-start; }
-.has-choices .face .q { font-size: clamp(17px, 1.7vw, 21px); }
-.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
-.choice { min-height: 40px; padding: 9px 11px; font-size: 14px; line-height: 1.35; cursor: pointer; }
-.choice:disabled { opacity: .55; } .choice.right, .choice.wrong { opacity: 1; }
-.face .picked { font-size: 15px; font-weight: 600; margin-top: 12px; padding: 8px 12px; border-radius: 10px; background: rgba(255,255,255,.14); }
-@media (max-width: 560px) { .choices { grid-template-columns: 1fr; } .card3d.has-choices { height: 520px; } }
+.has-choices .face .q { font-size: clamp(18px, 1.8vw, 22px); }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+.choice { min-height: 52px; padding: 11px 13px; font-size: 14.5px; line-height: 1.35; cursor: pointer; font: inherit; font-size: 14.5px; }
+.choice .l { width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.07); flex: none; padding: 0 !important; }
+.choice:hover:not(:disabled) { transform: translateY(-1px); }
+.choice.right .l { background: #10b981; color: #fff; } .choice.wrong .l { background: #f43f5e; color: #fff; }
+.choice:disabled { opacity: .5; } .choice.right, .choice.wrong { opacity: 1; }
 .card3d.enter { animation: cardIn .45s var(--ease); }
 @keyframes cardIn { from { opacity: 0; transform: translateX(40px) rotate(2deg); } }
 .face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 22px; padding: 30px 32px; display: flex; flex-direction: column; justify-content: center; text-align: left; }
@@ -493,39 +622,27 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 .face .tag { font: 600 11px var(--mono); letter-spacing: .12em; color: #c4b5fd; text-transform: uppercase; }
 .face.back .tag { color: rgba(255,255,255,.75); }
 .face .q { font-size: clamp(19px, 2vw, 25px); line-height: 1.3; font-weight: 600; letter-spacing: -.02em; margin-top: 12px; }
-.face .a { font-size: 17px; line-height: 1.6; margin-top: 12px; color: #fff; }
-.face .hint2 { margin-top: auto; font-size: 12px; color: var(--faint); }
-.face.back .hint2 { color: rgba(255,255,255,.7); }
-.deck-actions { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
-.deck-actions .btn { min-height: 44px; }
-.btn-again { background: rgba(251,113,133,.1); border: 1px solid rgba(251,113,133,.35); color: #fecdd3; }
-.btn-hard { background: rgba(251,191,36,.1); border: 1px solid rgba(251,191,36,.35); color: #fde68a; }
-.btn-know { background: linear-gradient(135deg, #10b981, #059669); color: #fff; box-shadow: 0 10px 26px -10px rgba(16,185,129,.9); }
-.kbd-hint { font-size: 11.5px; color: var(--faint); }
+.face .hint2 { margin-top: auto; padding-top: 12px; font-size: 12px; color: var(--faint); }
+.face .picked { font-size: 15px; font-weight: 600; margin-top: 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.16); }
+.kbd-hint { font-size: 11.5px; color: var(--faint); text-align: center; margin-top: 16px; }
 .kbd-hint kbd { font: 11px var(--mono); padding: 1px 5px; border-radius: 4px; border: 1px solid var(--border-strong); }
 .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: confetti 1.1s ease-out forwards; }
-@keyframes confetti { to { transform: translateY(340px) rotate(540deg); opacity: 0; } }
-.quiz { padding: 20px; border-radius: 22px; display: flex; flex-direction: column; gap: 10px; }
-.quiz h3 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
-.quiz h3 span { font: 500 12px var(--mono); color: var(--faint); }
-.quiz .qq { font-size: 15px; line-height: 1.5; font-weight: 500; margin: 4px 0 4px; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 12px; border-radius: 2px; animation: confetti 1.3s ease-out forwards; }
+@keyframes confetti { to { transform: translateY(440px) rotate(540deg); opacity: 0; } }
 .opt { text-align: left; padding: 11px 13px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); transition: .2s var(--ease); display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
 .opt:hover:not(:disabled) { border-color: rgba(139,92,246,.55); background: var(--surface-2); }
 .opt .l { font: 600 12px var(--mono); color: var(--faint); padding-top: 2px; }
 .opt.right { border-color: rgba(52,211,153,.7); background: rgba(52,211,153,.12); }
 .opt.wrong { border-color: rgba(251,113,133,.7); background: rgba(251,113,133,.1); animation: shake .35s; }
 .opt:disabled { cursor: default; }
-.explain { font-size: 13px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: rgba(52,211,153,.08); color: #bbf7d0; animation: hitIn .3s var(--ease); }
-.explain.bad { background: rgba(251,113,133,.08); color: #fecdd3; }
-.src-pill { display: inline-flex; gap: 6px; align-items: center; font: 500 11.5px var(--mono); color: #c4b5fd; margin-top: 6px; }
-.study-state { text-align: center; padding: 60px 20px; }
-.study-state p { color: var(--muted); max-width: 440px; margin: 10px auto 22px; }
+.explain { font-size: 13.5px; line-height: 1.5; padding: 10px 12px; border-radius: 12px; background: rgba(52,211,153,.08); color: #bbf7d0; animation: hitIn .3s var(--ease); }
+.src-pill { display: inline-flex; gap: 6px; align-items: center; font: 500 11.5px var(--mono); color: #c4b5fd; margin-top: 8px; }
 .skel { height: 14px; border-radius: 8px; background: linear-gradient(90deg, rgba(255,255,255,.05), rgba(255,255,255,.12), rgba(255,255,255,.05)); background-size: 200% 100%; animation: skel 1.4s linear infinite; }
 @keyframes skel { from { background-position: 200% 0; } to { background-position: -200% 0; } }
-.done-box { text-align: center; padding: 30px 10px; }
-.done-box .big { font-size: 44px; font-weight: 600; letter-spacing: -.04em; }
-@media (max-width: 960px) { .study-main { grid-template-columns: 1fr; } .kpis { grid-template-columns: 1fr; } }
+
+@media (max-width: 960px) { .res-grid { grid-template-columns: 1fr; } .res-hero { flex-direction: column; text-align: center; } .res-actions { justify-content: center; } }
+@media (max-width: 860px) { #study { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .study-side { max-height: 34vh; border-right: 0; border-bottom: 1px solid var(--border); } }
+@media (max-width: 640px) { .lvls { grid-template-columns: 1fr; } .counts { grid-template-columns: repeat(2, 1fr); } .choices, .rev .ropts { grid-template-columns: 1fr; } .card3d.test-card { height: 600px; } .rev .ropts, .rev .explain, .rev .src-pill { margin-left: 0; } }
 
 /* toasts + tooltip */
 #toasts { position: fixed; right: 20px; bottom: 20px; z-index: 50; display: flex; flex-direction: column; gap: 10px; }
@@ -742,16 +859,17 @@ h1.headline em { font-family: var(--serif); font-style: italic; font-weight: 400
 
   <div id="study" class="hidden" aria-label="Mod studiu">
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
-    <div class="study-wrap">
-      <div class="study-head">
-        <button class="btn btn-ghost" id="studyBack" style="padding:8px 12px;font-size:13px">← Înapoi la chat</button>
-        <h2>Mod <em>studiu</em></h2>
-        <span class="scope-t" id="studyScope"></span>
-        <span class="grow"></span>
-        <button class="btn btn-ghost" id="studyRegen" style="padding:8px 12px;font-size:13px">↻ Generează din nou</button>
+    <aside class="sidebar study-side">
+      <button class="back-chat" id="studyBack" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Înapoi la conversații</button>
+      <div class="study-brand">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span>
+        <div><b>Mod studiu</b><small>Teste generate din PDF-urile tale</small></div>
       </div>
-      <div id="studyBody"></div>
-    </div>
+      <button class="btn btn-primary new-chat" id="newTestSide" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Test nou</button>
+      <div class="side-title"><h3>Testele tale</h3><span class="count" id="testCount"></span></div>
+      <div class="convs" id="tests"></div>
+    </aside>
+    <main class="study-stage" id="studyStage"><div class="confetti" id="confetti"></div><div id="stageBody"></div></main>
   </div>
 </section>
 
@@ -976,7 +1094,7 @@ function logout() {
   try { localStorage.removeItem("token"); } catch (_) {}
   clearTimeout(pollTimer);
   document.body.classList.remove("in-app");
-  closeStudy(true); studyCache.clear();
+  closeStudy(true); Object.assign(T, { tests: [], cur: null, run: null, result: null, view: "setup" });
   $("app").classList.add("hidden"); $("landing").classList.remove("hidden");
   runDemo();
 }
@@ -1144,7 +1262,7 @@ function resetChat() {
     <p>${docsCache.some((d) => d.status === "completed") ? "Pune o întrebare liberă sau pornește de la una dintre sugestii. Îți arăt mereu de unde am luat răspunsul." : "Începe prin a încărca un PDF. După ce apare „gata” în stânga, îl poți întreba orice."}</p>
     <button class="btn btn-primary welcome-upload" data-upload><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă un PDF</button>
     <div class="suggestions">${SUGGESTIONS.map(([t, s, q]) => `<button class="sugg" data-q="${esc(q)}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join("")}</div>
-    <button class="study-banner" data-study><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span style="flex:1"><b>Mod studiu: flashcard-uri și quiz</b><span>Generez întrebări din documentele tale, cu pagina de unde vine fiecare răspuns.</span></span><span aria-hidden="true">→</span></button>
+    <button class="study-banner" data-study><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span style="flex:1"><b>Mod studiu: teste cu punctaj din 100</b><span>Alegi PDF-ul, nivelul (ușor, mediu, greu) și 5–20 de întrebări. Testele se salvează și le poți reface.</span></span><span aria-hidden="true">→</span></button>
   </div>`;
 }
 $("messages").addEventListener("click", (e) => {
@@ -1543,34 +1661,36 @@ document.addEventListener("keydown", (e) => {
 
 
 
-/* ================= Study mode (flashcards + quiz) ================= */
-const studyCache = new Map();
-let study = null;
-const ICON_CAP = '<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>';
+/* ================= Mod studiu: teste salvate ================= */
+const LEVELS = {
+  usor: { name: "Ușor", em: "🌱", bars: 1, desc: "Fapte spuse direct în text, variante ușor de deosebit." },
+  mediu: { name: "Mediu", em: "⚡", bars: 2, desc: "Înțelegere: cauze, scopuri, consecințe. Variante plauzibile." },
+  greu: { name: "Greu", em: "🔥", bars: 3, desc: "Detalii exacte și deducții. Variante foarte apropiate." },
+};
+const COUNTS = [5, 10, 15, 20];
+const T = { tests: [], cur: null, view: "setup", docs: new Set(), lvl: "mediu", cnt: 10, run: null, result: null, genSeq: 0, timer: null };
 const srcLabel = (s) => s ? `${esc(s.filename)}${s.page_number ? " · pag. " + s.page_number : ""}` : "";
+const scoreClass = (v) => v == null ? "new" : v >= 80 ? "good" : v >= 50 ? "mid" : "bad";
+const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, "0")}`;
+const qWord = (n) => n === 1 ? "întrebare" : "întrebări";
+const TICK = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
+const ICON_TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
 
-function studyScopeKey() { return [...selected].sort().join(",") || "*"; }
-function studyScopeText() {
-  const ready = docsCache.filter((d) => d.status === "completed");
-  if (!selected.size) return ready.length === 1 ? `din ${ready[0].filename}` : `din toate cele ${ready.length} documente`;
-  const names = ready.filter((d) => selected.has(d.id)).map((d) => d.filename);
-  return names.length === 1 ? `din ${names[0]}` : `din ${names.length} documente selectate`;
-}
-
-function openStudy(force = false) {
+function openStudy() {
   if (busy) return;
-  $("app").querySelector(".workspace").classList.add("hidden");
+  closeViewer();
+  $("workspace").classList.add("hidden");
   $("study").classList.remove("hidden");
   $("openStudy").classList.add("hidden");
   if (location.hash !== "#studiu") window.history.pushState(null, "", "#studiu");
-  $("studyScope").textContent = studyScopeText();
-  const key = studyScopeKey();
-  if (!force && studyCache.has(key)) { study = studyCache.get(key); renderStudy(); return; }
-  loadStudy(key);
+  if (T.view === "setup") resetSetup();
+  renderStage();
+  loadTests();
 }
 function closeStudy(silent = false) {
+  stopTimer();
   $("study").classList.add("hidden");
-  $("app").querySelector(".workspace").classList.remove("hidden");
+  $("workspace").classList.remove("hidden");
   $("openStudy").classList.remove("hidden");
   if (location.hash === "#studiu") window.history.replaceState(null, "", location.pathname);
   if (!silent) $("question").focus();
@@ -1580,145 +1700,334 @@ window.addEventListener("popstate", () => {
   if (location.hash === "#studiu") openStudy(); else closeStudy(true);
 });
 $("openStudy").onclick = () => openStudy();
-$("studyBack").onclick = () => closeStudy();
-$("studyRegen").onclick = () => openStudy(true);
+$("studyBack").onclick = () => { if (leaveRunOk()) closeStudy(); };
+$("newTestSide").onclick = () => { if (leaveRunOk()) newTest(); };
 
-let studyLoading = null;
-async function loadStudy(key) {
-  if (studyLoading === key) return;
-  studyLoading = key;
-  try { await loadStudyInner(key); } finally { studyLoading = null; }
+/* ---- lista de teste din stânga ---- */
+async function loadTests() {
+  try { T.tests = await (await api("/study/tests")).json(); } catch (_) { return; }
+  if (T.view === "setup" && $("tKick")) updateSetup();
+  renderTests();
 }
-async function loadStudyInner(key) {
-  const ready = docsCache.filter((d) => d.status === "completed");
-  if (!ready.length) {
-    $("studyBody").innerHTML = `<div class="study-state glass" style="border-radius:22px"><div class="orb" style="width:70px;height:70px"></div><h3>Încă nu ai documente procesate</h3><p>Încarcă un PDF și așteaptă să fie indexat. Apoi îți pregătesc flashcard-uri și un quiz din el.</p><button class="btn btn-primary" onclick="closeStudy()">Încarcă un PDF</button></div>`;
+function renderTests() {
+  $("testCount").textContent = T.tests.length || "";
+  if (!T.tests.length) {
+    $("tests").innerHTML = `<div class="empty-convs"><div class="bub" style="border-radius:16px">📝</div>Niciun test încă.<br>Alege un PDF și generează primul test.</div>`;
     return;
   }
-  $("studyRegen").disabled = true;
-  $("studyBody").innerHTML = `<div class="study-state glass" style="border-radius:22px">
-    <div class="orb" style="width:80px;height:80px"></div>
-    <h3 style="margin:0">Citesc documentele și pregătesc întrebările…</h3>
-    <p>Aleg fragmente din tot documentul, ca să acopere toate capitolele.</p>
-    <div style="max-width:420px;margin:0 auto;display:grid;gap:10px"><div class="skel"></div><div class="skel" style="width:80%"></div><div class="skel" style="width:60%"></div></div>
-  </div>`;
-  try {
-    const res = await api("/study/generate", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ document_ids: selected.size ? [...selected] : null, num_cards: 8, num_questions: 5 }) });
-    const data = await res.json();
-    study = { cards: data.flashcards.map((c, i) => ({ ...c, id: i })), queue: data.flashcards.map((_, i) => i), known: new Set(), hard: new Set(),
-      flipped: false, quiz: data.quiz, qi: 0, picked: null, correct: 0, streak: 0, best: 0 };
-    studyCache.set(key, study);
-    if (!$("study").classList.contains("hidden")) renderStudy();
-  } catch (e) {
-    $("studyBody").innerHTML = `<div class="study-state glass" style="border-radius:22px"><h3>Nu am putut genera quiz-ul</h3><p>${esc(e.message)}</p><button class="btn btn-primary" onclick="openStudy(true)">Încearcă din nou</button></div>`;
-  } finally { $("studyRegen").disabled = false; }
-}
-
-function renderStudy(enter = true) {
-  const s = study, total = s.cards.length, knownN = s.known.size;
-  const prep = Math.round(((knownN + s.correct) / Math.max(1, total + s.quiz.length)) * 100);
-  const C = 2 * Math.PI * 40, off = C - C * (total ? knownN / total : 0);
-  const cur = s.cards[s.queue[0]];
-  const choices = !!(cur && cur.options && cur.options.length === 4 && cur.correct != null), picked = s.cardPick ?? null;
-  const deck = cur ? `
-      <div class="count">Cardul ${total - s.queue.length + 1} din ${total} · ${choices ? "alege răspunsul corect" : "apasă pe card ca să-l întorci"}</div>
-      <div class="card3d ${choices ? "has-choices" : ""} ${s.flipped ? "flipped" : ""} ${enter ? "enter" : ""}" id="card3d">
-        <div class="flip" id="flipCard" role="button" tabindex="0" aria-label="Întoarce cardul">
-          <div class="face front"><div class="tag">Întrebare${s.hard.has(cur.id) ? " · grea" : ""}</div><div class="q">${esc(cur.question)}</div>
-            ${choices ? `<div class="choices">${cur.options.map((o, i) => {
-              const cls = picked === null ? "" : i === cur.correct ? "right" : i === picked ? "wrong" : "";
-              return `<button type="button" class="opt choice ${cls}" data-choice="${i}" ${picked !== null ? "disabled" : ""}><span class="l">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`;
-            }).join("")}</div>` : ""}
-            <div class="hint2">${srcLabel(cur.source)}</div></div>
-          <div class="face back"><div class="tag">${picked === null ? "Răspuns" : picked === cur.correct ? "Corect ✓" : "Greșit · răspunsul corect este"}</div>
-            ${choices && picked !== null ? `<div class="picked">${"ABCD"[cur.correct]}. ${esc(cur.options[cur.correct])}</div>` : ""}
-            <div class="a">${esc(cur.answer)}</div><div class="hint2">${srcLabel(cur.source)}</div></div>
-        </div>
-      </div>
-      <div class="deck-actions">
-        <button class="btn btn-again" data-grade="again">Mai repetă</button>
-        <button class="btn btn-hard" data-grade="hard">Greu</button>
-        <button class="btn btn-know" data-grade="know">Știu ✓</button>
-      </div>
-      <div class="kbd-hint">${choices ? "<kbd>A</kbd>–<kbd>D</kbd> alege · " : ""}<kbd>Spațiu</kbd> întoarce · <kbd>1</kbd> mai repetă · <kbd>2</kbd> greu · <kbd>3</kbd> știu</div>`
-    : `<div class="done-box"><div class="big">🎉 ${knownN}/${total}</div><p style="color:var(--muted)">Ai terminat pachetul. ${s.hard.size ? `Ai marcat ${s.hard.size} carduri ca grele.` : "Le știi pe toate!"}</p>
-       <div class="deck-actions">${s.hard.size ? '<button class="btn btn-primary" data-deck="hard">Repetă cele grele</button>' : ""}<button class="btn btn-ghost" data-deck="all">Ia-o de la capăt</button></div></div>`;
-
-  const q = s.quiz[s.qi];
-  const quiz = !s.quiz.length ? '<p style="color:var(--muted);font-size:14px">Modelul nu a generat întrebări de quiz de data asta.</p>'
-    : q ? `<div class="qq">${esc(q.question)}</div>
-      ${q.options.map((o, i) => {
-        const cls = s.picked === null ? "" : i === q.answer ? "right" : i === s.picked ? "wrong" : "";
-        return `<button class="opt ${cls}" data-opt="${i}" ${s.picked !== null ? "disabled" : ""}><span class="l">${"ABCDEF"[i]}</span><span>${esc(o)}</span></button>`;
-      }).join("")}
-      ${s.picked !== null ? `<div class="explain ${s.picked === q.answer ? "" : "bad"}">${s.picked === q.answer ? "Corect!" : "Nu chiar."} ${esc(q.explanation)}${q.source ? `<div class="src-pill">↳ ${srcLabel(q.source)}</div>` : ""}</div>
-      <button class="btn btn-primary" id="nextQ">${s.qi + 1 < s.quiz.length ? "Următoarea întrebare →" : "Vezi scorul"}</button>` : ""}`
-    : `<div class="done-box" style="padding:16px 0"><div class="big">${s.correct}/${s.quiz.length}</div><p style="color:var(--muted)">${s.correct === s.quiz.length ? "Perfect! Ești pregătit." : "Mai repetă flashcard-urile și încearcă din nou."}</p><button class="btn btn-ghost" id="redoQuiz">Reia quiz-ul</button></div>`;
-
-  $("studyBody").innerHTML = `
-    <div class="kpis">
-      <div class="kpi glass"><svg class="ring" viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40" stroke-dasharray="${C}" stroke-dashoffset="${off}" transform="rotate(-90 50 50)"/></svg><div><div class="big">${knownN}/${total}</div><div class="sm">carduri știute</div></div></div>
-      <div class="kpi glass"><div class="flame ${s.streak >= 2 ? "on" : ""}"><svg width="24" height="24" viewBox="0 0 24 24" fill="#fbbf24"><path d="M12 2s5 5 5 10a5 5 0 01-10 0c0-2 1-3.5 1-3.5S9 11 10.5 11C10.5 7 12 2 12 2z"/></svg></div><div><div class="big">${s.streak}</div><div class="sm">răspunsuri corecte la rând · record ${s.best}</div></div></div>
-      <div class="kpi glass"><div class="prep"><div class="sm">Pregătire pentru examen</div><div class="bar"><i style="width:${prep}%"></i></div><div class="big" style="font-size:18px">${prep}% gata</div></div></div>
-    </div>
-    <div class="study-main">
-      <div class="deck glass"><div class="confetti" id="confetti"></div>${deck}</div>
-      <div class="quiz glass"><h3>Quiz rapid <span>${s.quiz.length ? Math.min(s.qi + 1, s.quiz.length) + "/" + s.quiz.length : ""}</span></h3>${quiz}</div>
+  let html = "", last = "";
+  T.tests.forEach((t, i) => {
+    const g = dayGroup(t.created_at);
+    if (g !== last) { html += `<div class="conv-group">${g}</div>`; last = g; }
+    const sm = docSummary(t.document_ids), sc = t.last_score;
+    html += `<div class="conv test-item ${T.cur?.id === t.id ? "active" : ""}" data-test="${esc(t.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
+      <div class="ct"><span>${esc(t.title)}</span><span class="lvl-tag lvl-${esc(t.difficulty)}">${LEVELS[t.difficulty]?.name || esc(t.difficulty)}</span></div>
+      <div class="cm">${sm.pdf ? '<span class="pd">PDF</span>' : "✦"}<span class="nm">${esc(sm.text)}</span><span>· ${t.num_questions} ${qWord(t.num_questions)}</span></div>
+      <span class="sc ${scoreClass(sc)}" title="${sc == null ? "Nerezolvat" : `Ultimul punctaj ${sc}/100 · cel mai bun ${t.best_score}/100 · ${t.attempts} încercări`}">${sc == null ? "NOU" : sc}</span>
+      <button class="icon-btn danger" data-del-test title="Șterge testul" aria-label="Șterge testul">${ICON_TRASH}</button>
     </div>`;
+  });
+  $("tests").innerHTML = html;
 }
+$("tests").addEventListener("click", async (e) => {
+  const item = e.target.closest("[data-test]"); if (!item) return;
+  const id = item.dataset.test;
+  if (e.target.closest("[data-del-test]")) {
+    const t = T.tests.find((x) => x.id === id);
+    if (!confirm(`Ștergi „${t?.title || "testul"}”? Întrebările și punctajele lui se pierd.`)) return;
+    try {
+      await api(`/study/tests/${id}`, { method: "DELETE" });
+      T.tests = T.tests.filter((x) => x.id !== id);
+      if (T.cur?.id === id) { T.cur = null; stopTimer(); T.view = "setup"; resetSetup(); renderStage(); }
+      renderTests(); toast("Testul a fost șters.");
+    } catch (err) { toast(err.message, "err"); }
+    return;
+  }
+  if (T.cur?.id === id && T.view !== "setup" && T.view !== "gen") return;
+  if (leaveRunOk()) openTest(id);
+});
+$("tests").addEventListener("keydown", (e) => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-test]")) { e.preventDefault(); e.target.click(); }
+});
+
+function leaveRunOk() {
+  const r = T.run;
+  if (T.view !== "run" || !r || r.practice || !r.answers.some((a) => a !== null)) return true;
+  return confirm("Ai un test în desfășurare. Renunți la el? Răspunsurile de până acum nu se salvează.");
+}
+async function openTest(id) {
+  stopTimer();
+  try {
+    T.cur = await (await api(`/study/tests/${id}`)).json();
+  } catch (err) { toast(err.message, "err"); return; }
+  renderTests();
+  const last = T.cur.history[T.cur.history.length - 1];
+  if (last) showResult(last, null, false); else startRun();
+}
+
+/* ---- meniul de test nou ---- */
+function readyDocs() { return docsCache.filter((d) => d.status === "completed"); }
+function resetSetup() {
+  const ready = readyDocs(), ids = new Set(ready.map((d) => d.id));
+  T.docs = new Set([...selected].filter((id) => ids.has(id)));
+  if (!T.docs.size && ready.length === 1) T.docs.add(ready[0].id);
+}
+function newTest() {
+  stopTimer(); T.cur = null; T.run = null; T.view = "setup";
+  resetSetup(); renderTests(); renderStage();
+}
+function nextTestNumber() { return Math.max(0, ...T.tests.map((t) => t.number)) + 1; }
+
+function renderStage() {
+  const body = $("stageBody");
+  body.style.animation = "none"; void body.offsetWidth; body.style.animation = "";
+  if (T.view === "setup") renderSetup();
+  else if (T.view === "gen") renderGen();
+  else if (T.view === "run") renderRun(true);
+  else if (T.view === "result") renderResult();
+  else if (T.view === "review") renderReview();
+  $("studyStage").scrollTop = 0;
+}
+
+function renderSetup() {
+  const ready = readyDocs();
+  if (!ready.length) {
+    $("stageBody").innerHTML = `<div class="study-empty glass"><div class="orb" style="width:74px;height:74px"></div>
+      <h3 style="margin:0;font-size:20px">Încă nu ai documente procesate</h3>
+      <p>Încarcă un PDF și așteaptă să apară „gata”. Apoi îți generez teste din el, cu punctaj din 100.</p>
+      <button class="btn btn-primary" data-upload>Încarcă un PDF</button></div>`;
+    return;
+  }
+  $("stageBody").innerHTML = `<div class="setup">
+    <div class="setup-hero"><span class="kick" id="tKick">Test nou · Test ${nextTestNumber()}</span>
+      <h2 class="stage-h2">Verifică-te din <em>documentele tale</em></h2>
+      <p class="stage-p">Alege PDF-urile, nivelul și câte întrebări vrei. Corectez fiecare răspuns pe loc, iar la final primești un punctaj din 100.</p></div>
+    <section class="setup-step glass"><div class="step-h"><span class="n">1</span><div><b>Din ce PDF-uri?</b><small id="tDocsSub"></small></div></div><div class="pick-grid" id="tDocs"></div></section>
+    <section class="setup-step glass"><div class="step-h"><span class="n">2</span><div><b>Dificultate</b><small>Cât de grele să fie întrebările și variantele greșite</small></div></div>
+      <div class="lvls" role="radiogroup" aria-label="Dificultate">${Object.entries(LEVELS).map(([k, l]) => `
+        <button type="button" class="lvl-card" data-lvl="${k}" role="radio"><span class="em">${l.em}</span><b>${l.name}</b><small>${l.desc}</small>
+          <span class="bars">${[1, 2, 3].map((n) => `<i class="${n <= l.bars ? "f" : ""}"></i>`).join("")}</span></button>`).join("")}</div></section>
+    <section class="setup-step glass"><div class="step-h"><span class="n">3</span><div><b>Câte întrebări?</b><small>Cu cât sunt mai multe, cu atât acoperă mai mult din document</small></div></div>
+      <div class="counts" role="radiogroup" aria-label="Număr de întrebări">${COUNTS.map((n) => `<button type="button" class="cnt" data-cnt="${n}" role="radio">${n}<small>~${Math.max(2, Math.round(n * 0.6))} min</small></button>`).join("")}</div></section>
+    <div class="setup-go"><div class="sum" id="tSum"></div>
+      <button class="btn btn-primary go-btn" id="genTest" type="button"><span class="sp">✦</span>Generează test</button></div>
+  </div>`;
+  updateSetup();
+}
+function updateSetup() {
+  const ready = readyDocs();
+  $("tDocs").innerHTML = (ready.length > 1 ? `<button type="button" class="pick ${T.docs.size ? "" : "on"}" data-tpick="*"><span class="pa"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></span><span class="pi"><b>Toate documentele</b><small>Întrebări din toate cele ${ready.length} PDF-uri</small></span>${TICK}</button>` : "")
+    + ready.map((d) => `<button type="button" class="pick ${T.docs.has(d.id) ? "on" : ""}" data-tpick="${esc(d.id)}"><span class="pf"><b>PDF</b></span><span class="pi"><b title="${esc(d.filename)}">${esc(d.filename)}</b><small>${fmt(d.num_pages)} pagini</small></span>${TICK}</button>`).join("");
+  $("tDocsSub").textContent = !T.docs.size ? (ready.length === 1 ? "Un singur document" : "Toate documentele") : `${T.docs.size} ${T.docs.size === 1 ? "document ales" : "documente alese"}`;
+  document.querySelectorAll("[data-lvl]").forEach((b) => { b.classList.toggle("on", b.dataset.lvl === T.lvl); b.setAttribute("aria-checked", String(b.dataset.lvl === T.lvl)); });
+  document.querySelectorAll("[data-cnt]").forEach((b) => { b.classList.toggle("on", +b.dataset.cnt === T.cnt); b.setAttribute("aria-checked", String(+b.dataset.cnt === T.cnt)); });
+  const names = ready.filter((d) => T.docs.has(d.id)).map((d) => d.filename);
+  const from = !T.docs.size ? (ready.length === 1 ? ready[0].filename : "toate documentele") : names.length === 1 ? names[0] : `${names.length} documente`;
+  $("tKick").textContent = `Test nou · Test ${nextTestNumber()}`;
+  $("tSum").innerHTML = `<b>Test ${nextTestNumber()}</b> · ${LEVELS[T.lvl].em} ${LEVELS[T.lvl].name} · <b>${T.cnt}</b> întrebări · din <b>${esc(from)}</b>`;
+}
+
+async function generateTest() {
+  const seq = ++T.genSeq, body = { document_ids: T.docs.size ? [...T.docs] : null, difficulty: T.lvl, num_questions: T.cnt };
+  T.view = "gen"; T.cur = null; renderTests(); renderStage();
+  const steps = [...document.querySelectorAll(".gen-steps div")];
+  let k = 0;
+  const tick = setInterval(() => {
+    if (k < steps.length - 1) { steps[k].className = "ok"; steps[++k].className = "on"; }
+  }, 2600);
+  try {
+    const test = await (await api("/study/tests", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    if (seq !== T.genSeq || T.view !== "gen") return;
+    T.cur = test;
+    if (test.num_questions < body.num_questions) toast(`Am găsit material doar pentru ${test.num_questions} ${qWord(test.num_questions)}.`);
+    await loadTests();
+    startRun();
+  } catch (err) {
+    if (seq !== T.genSeq) return;
+    T.view = "setup"; renderStage(); toast(err.message, "err");
+  } finally { clearInterval(tick); }
+}
+function renderGen() {
+  $("stageBody").innerHTML = `<div class="gen glass"><div class="orb" style="width:84px;height:84px"></div>
+    <span class="kick">Test ${nextTestNumber()} · ${LEVELS[T.lvl].name} · ${T.cnt} întrebări</span>
+    <h3 style="margin-top:8px">Îți pregătesc testul…</h3>
+    <div class="gen-steps"><div class="on"><i></i>Aleg fragmente din tot documentul</div><div><i></i>Scriu întrebările și variantele</div><div><i></i>Verific răspunsurile corecte</div><div><i></i>Amestec variantele</div></div></div>`;
+}
+
+/* ---- rezolvarea testului ---- */
+function startRun(only = null) {
+  const n = T.cur.questions.length;
+  T.run = { order: only ? [...only] : [...Array(n).keys()], pos: 0, answers: Array(n).fill(null), picked: null, flipped: false, start: Date.now(), practice: !!only };
+  T.view = "run"; renderTests(); renderStage();
+  stopTimer();
+  T.timer = setInterval(() => { const el = $("tTimer"); if (el) el.textContent = "⏱ " + mmss((Date.now() - T.run.start) / 1000); else stopTimer(); }, 1000);
+}
+function stopTimer() { clearInterval(T.timer); T.timer = null; }
+
+function renderRun(enter = false) {
+  const r = T.run, t = T.cur, qi = r.order[r.pos], q = t.questions[qi], answered = r.picked !== null;
+  const ok = answered && r.picked === q.answer;
+  const good = r.order.filter((i) => r.answers[i] !== null && r.answers[i] === t.questions[i].answer).length;
+  $("stageBody").innerHTML = `
+    <div class="run-top">
+      <div><span class="kick">${esc(t.title)} · ${LEVELS[t.difficulty]?.name || ""}${r.practice ? " · exersezi greșelile" : ""}</span>
+        <h2>Întrebarea ${r.pos + 1} <span>/ ${r.order.length}</span></h2></div>
+      <span class="grow"></span>
+      <div class="run-meta"><span class="chip ok">✓ ${good} corecte</span><span class="chip" id="tTimer">⏱ ${mmss((Date.now() - r.start) / 1000)}</span>
+        <button class="btn btn-ghost sm" data-quit type="button">Renunță</button></div>
+    </div>
+    <div class="segs">${r.order.map((i, p) => `<i class="${r.answers[i] === null ? (p === r.pos ? "cur" : "") : r.answers[i] === t.questions[i].answer ? "r" : "w"}"></i>`).join("")}</div>
+    <div class="card3d has-choices test-card ${r.flipped ? "flipped" : ""} ${answered ? (ok ? "ok" : "ko") : ""} ${enter ? "enter" : ""}" id="tCard">
+      <div class="flip">
+        <div class="face front"><div class="tag">Întrebarea ${r.pos + 1}</div><div class="q">${esc(q.question)}</div>
+          <div class="choices">${q.options.map((o, i) => {
+            const cls = !answered ? "" : i === q.answer ? "right" : i === r.picked ? "wrong" : "";
+            return `<button type="button" class="opt choice ${cls}" data-tans="${i}" ${answered ? "disabled" : ""}><span class="l">${"ABCD"[i]}</span><span>${esc(o)}</span></button>`;
+          }).join("")}</div>
+          <div class="hint2">${answered ? '<button class="btn btn-ghost sm" data-tflip type="button">Vezi explicația ↻</button>' : "Alege varianta corectă"}</div></div>
+        <div class="face back">${answered ? `<div class="tag">Întrebarea ${r.pos + 1}</div>
+          <div class="verdict">${ok ? "Corect ✓" : "Greșit ✗"}</div>
+          ${ok ? "" : `<div class="picked">Răspunsul corect: ${"ABCD"[q.answer]}. ${esc(q.options[q.answer])}</div>`}
+          ${q.explanation ? `<div class="why">💡 ${esc(q.explanation)}</div>` : ""}
+          ${q.source ? `<div class="src-pill">↳ ${srcLabel(q.source)}</div>` : ""}
+          <div class="back-row"><button class="btn btn-white" data-tnext type="button">${r.pos + 1 < r.order.length ? "Următoarea întrebare →" : "Vezi punctajul →"}</button>
+            <button class="btn btn-clear sm" data-tflip type="button">↻ Variantele</button></div>` : ""}</div>
+      </div>
+    </div>
+    <div class="kbd-hint"><kbd>A</kbd>–<kbd>D</kbd> alege · <kbd>Enter</kbd> următoarea · <kbd>Spațiu</kbd> întoarce cardul</div>`;
+}
+function pickAnswer(i) {
+  const r = T.run; if (!r || r.picked !== null) return;
+  const qi = r.order[r.pos], ok = i === T.cur.questions[qi].answer;
+  r.picked = i; r.answers[qi] = i; r.flipped = false;
+  renderRun(false); if (ok) burst();
+  // Cardul se întoarce singur și arată verdictul, răspunsul corect și explicația.
+  const pos = r.pos;
+  setTimeout(() => { if (T.run === r && r.pos === pos && T.view === "run") { r.flipped = true; $("tCard")?.classList.add("flipped"); } }, ok ? 850 : 1100);
+}
+function nextQuestion() {
+  const r = T.run; if (!r || r.picked === null) return;
+  if (r.pos + 1 < r.order.length) { r.pos++; r.picked = null; r.flipped = false; renderRun(true); return; }
+  finishRun();
+}
+async function finishRun() {
+  const r = T.run, t = T.cur, secs = (Date.now() - r.start) / 1000;
+  stopTimer();
+  if (r.practice) {
+    const correct = r.order.filter((i) => r.answers[i] === t.questions[i].answer).length;
+    showResult({ answers: r.answers, correct, total: r.order.length, score: Math.round(correct * 100 / r.order.length) }, secs, true);
+    return;
+  }
+  try {
+    const attempt = await (await api(`/study/tests/${t.id}/attempts`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ answers: r.answers }) })).json();
+    t.history.push(attempt);
+    showResult(attempt, secs, false);
+    loadTests();
+  } catch (err) { toast(err.message, "err"); startTimerResume(); }
+}
+function startTimerResume() { T.view = "run"; renderRun(false); }
+$("stageBody").addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { closeStudy(true); setSideTab("docs"); } }, true);
+
+/* ---- rezultat și greșeli ---- */
+function showResult(attempt, secs, practice) {
+  const qs = T.cur.questions, order = practice ? T.run.order : [...qs.keys()];
+  const wrong = order.filter((i) => attempt.answers[i] !== qs[i].answer);
+  T.result = { attempt, secs, practice, order, wrong };
+  T.view = "result"; renderStage();
+  if (attempt.score >= 80) setTimeout(burst, 300);
+}
+function verdict(score) {
+  if (score === 100) return ["Perfect! 🏆", "52,211,153"];
+  if (score >= 80) return ["Excelent! 🎉", "52,211,153"];
+  if (score >= 50) return ["Bine, mai ai puțin 💪", "251,191,36"];
+  return ["Mai repetă materia 📚", "251,113,133"];
+}
+function renderResult() {
+  const { attempt: a, secs, practice, order, wrong } = T.result, t = T.cur;
+  const [title, rc] = verdict(a.score), C = 2 * Math.PI * 52;
+  const hist = practice ? [] : t.history.slice(-8);
+  $("stageBody").innerHTML = `
+    <div class="res-hero glass" style="--rc:${rc}">
+      <div class="score-ring"><svg viewBox="0 0 120 120"><circle class="bg" cx="60" cy="60" r="52"/><circle class="fg" id="scoreArc" cx="60" cy="60" r="52" stroke-dasharray="${C}" stroke-dashoffset="${C}"/></svg>
+        <div class="num"><div><b id="scoreNum">0</b><small>din 100</small></div></div></div>
+      <div class="res-txt"><span class="kick">${esc(t.title)} · ${LEVELS[t.difficulty]?.name || ""} · ${practice ? "exersare (nu se salvează)" : `încercarea ${t.history.length}`}</span>
+        <h2>${title}</h2>
+        <p>Ai răspuns corect la <b>${a.correct} din ${a.total}</b> ${qWord(a.total)}${secs ? ` în <b>${mmss(secs)}</b>` : ""}.${!practice && t.history.length > 1 ? ` Cel mai bun punctaj: <b>${Math.max(...t.history.map((h) => h.score))}</b>.` : ""}</p>
+        <div class="res-actions">
+          <button class="btn btn-primary" data-retake type="button">↻ Refă testul</button>
+          ${wrong.length ? `<button class="btn btn-warn" data-review type="button">Vezi greșelile (${wrong.length})</button><button class="btn btn-ghost" data-practice type="button">Exersează doar greșelile</button>` : '<button class="btn btn-ok" type="button" disabled>Nicio greșeală ✓</button>'}
+          <button class="btn btn-ghost" data-newtest type="button">+ Test nou</button>
+        </div></div>
+    </div>
+    <div class="res-grid">
+      <div class="res-card glass"><h3>Răspunsurile tale <span>apasă pe una</span></h3>
+        <div class="dots">${order.map((i, p) => `<button type="button" class="${a.answers[i] === t.questions[i].answer ? "r" : "w"}" data-goq="${i}" style="animation-delay:${p * 30}ms" title="Întrebarea ${p + 1}">${p + 1}</button>`).join("")}</div></div>
+      <div class="res-card glass"><h3>Istoric <span>${practice ? "" : `${t.history.length} ${t.history.length === 1 ? "încercare" : "încercări"}`}</span></h3>
+        ${hist.length ? `<div class="hist">${hist.map((h, i) => `<div class="${i === hist.length - 1 ? "last" : ""}"><span>${h.score}</span><i style="height:${Math.max(4, h.score)}%;animation-delay:${i * 60}ms"></i><span>#${t.history.length - hist.length + i + 1}</span></div>`).join("")}</div>`
+          : '<p style="color:var(--faint);font-size:13.5px;margin:0">Exersarea greșelilor nu intră în istoric. Refă testul întreg ca să-ți îmbunătățești punctajul.</p>'}</div>
+    </div>`;
+  requestAnimationFrame(() => {
+    const arc = $("scoreArc"); if (arc) arc.style.strokeDashoffset = C - C * a.score / 100;
+    countUp($("scoreNum"), a.score);
+  });
+}
+function countUp(el, to) {
+  if (!el) return;
+  if (reduceMotion) { el.textContent = to; return; }
+  const t0 = performance.now();
+  const step = (now) => { const p = Math.min(1, (now - t0) / 1300); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(step); };
+  requestAnimationFrame(step);
+}
+function renderReview(focus = null) {
+  const { attempt: a, wrong, order } = T.result, t = T.cur;
+  const list = focus != null ? [focus] : wrong;
+  $("stageBody").innerHTML = `
+    <div class="run-top"><div><span class="kick">${esc(t.title)} · ${focus != null ? "o întrebare" : "greșeli"}</span>
+      <h2>${focus != null ? `Întrebarea ${order.indexOf(focus) + 1}` : `Întrebările greșite <span>${wrong.length} din ${order.length}</span>`}</h2></div><span class="grow"></span>
+      <div class="run-meta"><button class="btn btn-ghost sm" data-back-result type="button">← Rezultat</button>${wrong.length ? '<button class="btn btn-ghost sm" data-practice type="button">Exersează greșelile</button>' : ""}<button class="btn btn-primary sm" data-retake type="button">↻ Refă testul</button></div></div>
+    ${list.length ? list.map((i, k) => {
+      const q = t.questions[i], mine = a.answers[i], ok = mine === q.answer;
+      return `<article class="rev glass" style="animation-delay:${k * 50}ms"><div class="rq"><span class="n" style="${ok ? "color:#6ee7b7;background:rgba(52,211,153,.12);border-color:rgba(52,211,153,.4)" : ""}">${order.indexOf(i) + 1}</span><span>${esc(q.question)}</span></div>
+        <div class="ropts">${q.options.map((o, j) => `<div class="opt ${j === q.answer ? "right" : j === mine ? "wrong" : "dim"}"><span class="l">${"ABCD"[j]}</span><span>${esc(o)}</span>${j === q.answer ? "<em>corect</em>" : j === mine ? "<em>ales de tine</em>" : ""}</div>`).join("")}</div>
+        ${mine == null ? '<div class="explain" style="background:rgba(251,191,36,.08);color:#fde68a">Nu ai răspuns la această întrebare.</div>' : ""}
+        ${q.explanation ? `<div class="explain">💡 ${esc(q.explanation)}</div>` : ""}
+        ${q.source ? `<div class="src-pill">↳ ${srcLabel(q.source)}</div>` : ""}</article>`;
+    }).join("") : '<div class="all-good glass"><div class="big">🏆</div><h3>Nicio greșeală!</h3><p style="color:var(--muted)">Ai răspuns corect la toate întrebările.</p></div>'}`;
+}
+
+/* ---- evenimente în zona principală ---- */
+$("stageBody").addEventListener("click", (e) => {
+  const tp = e.target.closest("[data-tpick]");
+  if (tp) { const id = tp.dataset.tpick; if (id === "*") T.docs.clear(); else T.docs.has(id) ? T.docs.delete(id) : T.docs.add(id); updateSetup(); $("tDocs").querySelector(`[data-tpick="${CSS.escape(id)}"]`)?.focus(); return; }
+  const lv = e.target.closest("[data-lvl]"); if (lv) { T.lvl = lv.dataset.lvl; updateSetup(); return; }
+  const cn = e.target.closest("[data-cnt]"); if (cn) { T.cnt = +cn.dataset.cnt; updateSetup(); return; }
+  if (e.target.closest("#genTest")) { generateTest(); return; }
+  const an = e.target.closest("[data-tans]"); if (an) { pickAnswer(+an.dataset.tans); return; }
+  if (e.target.closest("[data-tnext]")) { nextQuestion(); return; }
+  if (e.target.closest("[data-tflip]")) { T.run.flipped = !T.run.flipped; $("tCard").classList.toggle("flipped", T.run.flipped); $("tCard").classList.remove("enter"); return; }
+  if (e.target.closest("[data-quit]")) { if (leaveRunOk()) { stopTimer(); const last = T.cur.history[T.cur.history.length - 1]; if (last) showResult(last, null, false); else newTest(); } return; }
+  if (e.target.closest("[data-retake]")) { startRun(); return; }
+  if (e.target.closest("[data-practice]")) { startRun(T.result.wrong); return; }
+  if (e.target.closest("[data-review]")) { T.view = "review"; renderStage(); return; }
+  if (e.target.closest("[data-back-result]")) { T.view = "result"; renderStage(); return; }
+  const gq = e.target.closest("[data-goq]"); if (gq) { T.view = "review"; renderReview(+gq.dataset.goq); $("studyStage").scrollTop = 0; return; }
+  if (e.target.closest("[data-newtest]")) { newTest(); }
+});
+document.addEventListener("keydown", (e) => {
+  if ($("study").classList.contains("hidden") || T.view !== "run" || !T.run) return;
+  if (e.target.closest("input, textarea") || e.ctrlKey || e.metaKey || e.altKey) return;
+  const k = "abcd".indexOf(e.key.toLowerCase());
+  if (k >= 0 && e.key.length === 1) { pickAnswer(k); return; }
+  if (e.key === "Enter" && T.run.picked !== null) { e.preventDefault(); nextQuestion(); }
+  else if (e.key === " " && T.run.picked !== null) { e.preventDefault(); $("tCard")?.querySelector("[data-tflip]")?.click(); }
+});
 
 function burst() {
   const box = $("confetti"); if (!box || reduceMotion) return;
   const colors = ["#8b5cf6", "#22d3ee", "#f472b6", "#fbbf24", "#34d399"];
-  box.innerHTML = Array.from({ length: 22 }, (_, i) => `<i style="left:${4 + i * 4.3}%;background:${colors[i % 5]};animation-delay:${(i % 6) * 40}ms"></i>`).join("");
+  box.innerHTML = Array.from({ length: 26 }, (_, i) => `<i style="left:${3 + i * 3.7}%;background:${colors[i % 5]};animation-delay:${(i % 6) * 40}ms"></i>`).join("");
+  clearTimeout(burst.t); burst.t = setTimeout(() => { box.innerHTML = ""; }, 1800);
 }
-function grade(kind) {
-  const s = study, id = s.queue.shift(); if (id === undefined) return;
-  if (kind === "know") { s.known.add(id); s.hard.delete(id); }
-  else if (kind === "hard") { s.hard.add(id); s.queue.push(id); }
-  else { s.queue.splice(Math.min(2, s.queue.length), 0, id); }
-  s.flipped = false; s.cardPick = null; renderStudy(); if (kind === "know") burst();
-}
-$("studyBody").addEventListener("click", (e) => {
-  if (!study) return;
-  const s = study;
-  const ch = e.target.closest("[data-choice]");
-  if (ch) {
-    const cur = s.cards[s.queue[0]];
-    if (!cur || (s.cardPick ?? null) !== null) return;
-    s.cardPick = +ch.dataset.choice;
-    const ok = s.cardPick === cur.correct;
-    if (ok) { s.streak++; s.best = Math.max(s.best, s.streak); } else { s.streak = 0; s.hard.add(cur.id); }
-    s.flipped = false; renderStudy(false); if (ok) burst();
-    // După o clipă cardul se întoarce și arată răspunsul (și explicația).
-    setTimeout(() => {
-      if (study !== s || s.cards[s.queue[0]] !== cur || s.cardPick === null) return;
-      s.flipped = true; $("card3d")?.classList.add("flipped");
-    }, ok ? 900 : 700);
-    return;
-  }
-  if (e.target.closest("#flipCard")) { s.flipped = !s.flipped; $("card3d").classList.toggle("flipped", s.flipped); $("card3d").classList.remove("enter"); return; }
-  const g = e.target.closest("[data-grade]"); if (g) { grade(g.dataset.grade); return; }
-  const d = e.target.closest("[data-deck]");
-  if (d) { s.queue = d.dataset.deck === "hard" ? [...s.hard] : s.cards.map((c) => c.id); if (d.dataset.deck === "all") s.known.clear(); s.flipped = false; s.cardPick = null; renderStudy(); return; }
-  const o = e.target.closest("[data-opt]");
-  if (o && s.picked === null) {
-    s.picked = +o.dataset.opt;
-    if (s.picked === s.quiz[s.qi].answer) { s.correct++; s.streak++; s.best = Math.max(s.best, s.streak); } else s.streak = 0;
-    renderStudy(false); if (s.picked === s.quiz[s.qi].answer) burst(); return;
-  }
-  if (e.target.closest("#nextQ")) { s.qi++; s.picked = null; renderStudy(false); return; }
-  if (e.target.closest("#redoQuiz")) { s.qi = 0; s.picked = null; s.correct = 0; s.streak = 0; renderStudy(false); }
-});
-document.addEventListener("keydown", (e) => {
-  if ($("study").classList.contains("hidden") || !study || !study.queue.length) return;
-  if (e.target.closest("input, textarea")) return;
-  const k = "abcd".indexOf(e.key.toLowerCase());
-  if (k >= 0 && e.key.length === 1) { document.querySelector(`[data-choice="${k}"]`)?.click(); return; }
-  if (e.key === " " || (e.key === "Enter" && e.target.id === "flipCard")) { e.preventDefault(); $("flipCard")?.click(); }
-  else if (e.key === "1") grade("again"); else if (e.key === "2") grade("hard"); else if (e.key === "3") grade("know");
-});
 
 document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { e.preventDefault(); $("file").click(); } });
 

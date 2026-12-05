@@ -100,3 +100,34 @@ def test_grade_and_score_out_of_100():
     assert correct == 3 and wrong == [3, 4]
     assert score_of(4, 5) == 80 and score_of(3, 5) == 60 and score_of(0, 0) == 0
     assert score_of(2, 3) == 67
+
+
+def test_generate_test_retries_once_after_invalid_json(monkeypatch):
+    import asyncio
+
+    from app import study
+
+    replies = iter(["nu e JSON", json.dumps({"questions": [
+        {"question": "Q?", "options": ["a", "b", "c", "d"], "answer": 1, "source": 1}]})])
+    calls = []
+
+    async def fake_complete(messages, system, json_mode=False):
+        calls.append(system)
+        return next(replies)
+
+    async def fake_excerpts(db, owner_id, document_ids, limit=10):
+        return _excerpts()
+
+    monkeypatch.setattr(study.rag, "llm_configured", lambda: True)
+    monkeypatch.setattr(study.rag, "complete", fake_complete)
+    monkeypatch.setattr(study, "pick_excerpts", fake_excerpts)
+    questions = asyncio.run(study.generate_test(None, "u1", None, "usor", 5))
+    assert len(calls) == 2 and "EASY" in calls[0]
+    assert questions[0].options[questions[0].answer] == "b"
+
+
+def test_explanations_drop_excerpt_references():
+    from app.study import _strip_refs
+
+    assert _strip_refs("Exerptul [1] specifică clar că contractul ține 12 luni.") == "Contractul ține 12 luni."
+    assert _strip_refs("Preavizul este de 30 de zile [2][3].") == "Preavizul este de 30 de zile."

@@ -2,6 +2,7 @@
 import json
 import logging
 import random
+import re
 
 from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -181,7 +182,8 @@ exactly one is correct, and a one-sentence explanation of why it is correct.
 Difficulty: {rules}
 Spread the questions over different excerpts and never ask the same thing twice. Write every
 question, option and explanation in the language of the excerpts (usually Romanian, even when
-diacritics are missing). Do not write "all of the above" or "none of the above".
+diacritics are missing). Do not write "all of the above" or "none of the above". In the explanation
+state the fact directly: never mention the excerpts or their numbers.
 Reply with a single JSON object and nothing else, in this exact shape:
 {{"questions": [{{"question": "...", "options": ["...", "...", "...", "..."], "answer": 0,
                  "explanation": "...", "source": 1}}]}}
@@ -200,6 +202,13 @@ def build_test_prompt(excerpts: list[tuple[DocumentChunk, str]], num_questions: 
         f"Write exactly {num_questions} questions, in the same language as the excerpts."
     )
     return [{"role": "user", "content": request}]
+
+
+def _strip_refs(text: str) -> str:
+    """Scoate trimiterile la fragmente („[2]”, „Excerptul [1] spune că”) din explicații."""
+    text = re.sub(r"^\s*(?:(?:Ex|Exc)erpt(?:ul)?|Fragmentul|Excerpt)\s*\[\d+\]\s*(?:spune|precizează|specifică|menționează|arată|indică)?\s*(?:clar\s*)?(?:că\s*)?", "", text.strip(), flags=re.I)
+    text = re.sub(r"\s*[\[【]\d{1,2}[\]】]", "", text).strip()
+    return text[:1].upper() + text[1:]
 
 
 def parse_test(
@@ -230,7 +239,7 @@ def parse_test(
             pass
         questions.append(QuizQuestion(
             question=question, options=options, answer=answer,
-            explanation=str(item.get("explanation") or "").strip(), source=source,
+            explanation=_strip_refs(str(item.get("explanation") or "")), source=source,
         ))
     if not questions:
         raise StudyError("Modelul nu a returnat un test valid. Încearcă din nou.")
@@ -246,8 +255,18 @@ async def generate_test(
     if not excerpts:
         raise StudyError("Nu există documente procesate din care să fac un test.")
     system = TEST_SYSTEM_PROMPT.format(rules=DIFFICULTY_RULES.get(difficulty, DIFFICULTY_RULES["mediu"]))
-    text = await rag.complete(build_test_prompt(excerpts, num_questions), system, json_mode=True)
-    return parse_test(text, excerpts, num_questions)
+    messages = build_test_prompt(excerpts, num_questions)
+    for attempt in range(2):
+        text = await rag.complete(messages, system, json_mode=True)
+        try:
+            return parse_test(text, excerpts, num_questions)
+        except StudyError as exc:
+            # Un JSON stricat apare ocazional; o a doua cerere de obicei reușește.
+            # Erorile furnizorului (text între paranteze drepte) nu se reîncearcă.
+            if attempt or text.strip().startswith("["):
+                raise
+            logger.warning("Test invalid de la model, reîncerc: %s", exc)
+    raise StudyError("Modelul nu a returnat un test valid. Încearcă din nou.")
 
 
 def grade(questions: list[dict], answers: list[int | None]) -> tuple[list[int | None], int, list[int]]:
