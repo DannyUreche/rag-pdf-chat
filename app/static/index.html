@@ -382,6 +382,8 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .chip.all { background: rgba(139,92,246,.14); border-color: rgba(139,92,246,.35); color: #ddd6fe; }
 .ch-change { border: 1px dashed var(--border-strong); background: none; color: #c4b5fd; font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 8px; cursor: pointer; transition: .2s; }
 .ch-change:hover { border-color: rgba(139,92,246,.7); color: #fff; }
+.ch-export { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-strong); background: rgba(255,255,255,.04); color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; cursor: pointer; transition: .2s; margin-left: 4px; }
+.ch-export:hover { border-color: rgba(34,211,238,.6); color: #fff; }
 
 /* composer: animated gradient ring when focused */
 @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
@@ -2164,9 +2166,27 @@ function renderChatHead() {
   const chips = ids && ids.length
     ? ids.map((id) => `<span class="chip"><span class="pd">PDF</span><span title="${esc(docName(id) || "document șters")}">${esc(docName(id) || "document șters")}</span></span>`).join("")
     : '<span class="chip all"><span>✦ Toate documentele</span></span>';
-  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span><b title="${esc(currentConv?.title || "")}">${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span>' : ""}</div>
+  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span><b title="${esc(currentConv?.title || "")}">${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
     <div class="ch-docs"><span class="lbl">Vorbești cu</span>${chips}<button class="ch-change" id="changeDocs" type="button">schimbă</button></div>`;
   $("changeDocs").onclick = () => openPicker("change");
+  if ($("exportConv")) $("exportConv").onclick = exportConv;
+}
+async function exportConv() { // the whole conversation as a Markdown file, with the pages each answer came from
+  if (!currentConv) return;
+  try {
+    const c = await (await api("/conversations/" + currentConv.id)).json();
+    const docs = (c.document_ids || []).map((id) => docName(id) || "document șters");
+    const lines = [`# ${c.title}`, "", `_Exportat din Lumen pe ${new Date().toLocaleString("ro-RO")}_`, "", `**Documente:** ${docs.length ? docs.join(", ") : "toate documentele"}`, ""];
+    for (const m of c.messages) {
+      lines.push("---", "", m.role === "user" ? "### Tu" : "### Lumen", "", m.content.trim(), "");
+      const src = [...new Map((m.sources || []).map((x) => [`${x.filename}|${x.page_number}`, x])).values()];
+      if (m.role !== "user" && src.length) lines.push("**Surse:** " + src.map((x) => `${x.filename}${x.page_number ? `, p. ${x.page_number}` : ""}`).join(" · "), "");
+    }
+    const name = (c.title || "conversatie").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "conversatie";
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join(String.fromCharCode(10))], { type: "text/markdown;charset=utf-8" })); a.download = name + ".md";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast("Conversația a fost descărcată.");
+  } catch (err) { toast(err.message, "err"); }
 }
 async function syncConvDocs() {
   if (!currentConv) return;
