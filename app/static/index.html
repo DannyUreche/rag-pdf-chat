@@ -245,6 +245,8 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
   background: radial-gradient(circle at 35% 30%, #fff 0%, #c4b5fd 12%, #8b5cf6 38%, #312e81 70%, transparent 72%);
   box-shadow: 0 0 60px rgba(139,92,246,.6), 0 0 140px rgba(34,211,238,.25); animation: float 6s ease-in-out infinite; }
 .orb::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 1px solid rgba(139,92,246,.35); animation: ring 3s ease-out infinite; }
+.chat.holo-mini .orb { width: 58px; height: 58px; margin: 34px auto 46px; box-shadow: 0 0 40px rgba(139,92,246,.6), 0 0 90px rgba(34,211,238,.22); }
+.chat.holo-mini .orb::after { inset: -9px; }
 @keyframes float { 50% { transform: translateY(-8px); } }
 @keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 .welcome h2 { font-size: clamp(30px, 3.6vw, 44px); letter-spacing: -.035em; font-weight: 700; margin: 0 0 8px; color: #fff; text-shadow: 0 2px 18px rgba(7,7,13,.95), 0 0 2px rgba(7,7,13,.9); }
@@ -678,6 +680,8 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
   .steps { grid-template-columns: repeat(2, 1fr); }
   .suggestions { grid-template-columns: 1fr; }
   .user .email { display: none; }
+  .topbar { padding: 12px 14px; }
+  #newChat { display: none; } /* the sidebar right below already has this button; without it the bar fits a phone */
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
@@ -951,13 +955,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 (function holo() {
   const c = $("morph"), ctx = c.getContext("2d"), box = c.parentElement;
   const TAU = Math.PI * 2, FOC = 1000, SCALE = 1.28, SLOW = .5, GAP = 30, REV = 3.4, DRAIN = 2.2;
-  const CYCLE = 100; // seconds for one full round of the six scenes
-  const dpr = Math.min(devicePixelRatio || 1, 1.5);
+  const CYCLE = 200; // seconds for one full round of the six scenes
   const rng = (seed) => { let s = Math.abs(seed * 9301 + 49297) % 2147483647 || 1; const f = () => (s = (s * 16807) % 2147483647, (s - 1) / 2147483646); f(); f(); f(); return f; };
   const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const sm = (x) => x * x * (3 - 2 * x);
-  let rand = Math.random, K = 1; // K scales the whole stage to the free space beside the welcome text
+  let rand = Math.random, K = 1, LW = 1, dpr = 1, mini = false; // K scales the whole stage to the free space; LW thins the lines of small holograms
   const C = { white: [255, 255, 255], main: [56, 189, 248], deep: [37, 99, 235], cyan: [34, 211, 238], violet: [139, 92, 246], pink: [232, 121, 249], ice: [165, 243, 252], gold: [251, 191, 36], mint: [52, 211, 153] };
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
   const TINT = new Map(), tint = (c) => { const k = c.join(); if (!TINT.has(k)) TINT.set(k, c.map((v) => Math.round(v + (255 - v) * .62))); return TINT.get(k); };
@@ -1031,9 +1034,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
   function glow3(P, a, c, w = 1, wide = true) {
     if (a <= .01) return;
     ctx.lineCap = ctx.lineJoin = "round";
-    if (wide) { ctx.strokeStyle = rgba(c, .085 * a); ctx.lineWidth = 8 * w; ctx.stroke(P); }
-    ctx.strokeStyle = rgba(c, .5 * a); ctx.lineWidth = 2.4 * w; ctx.stroke(P);
-    ctx.strokeStyle = rgba(tint(c), Math.min(1, .92 * a)); ctx.lineWidth = .95 * w; ctx.stroke(P);
+    if (wide) { ctx.strokeStyle = rgba(c, .085 * a); ctx.lineWidth = 8 * w * LW; ctx.stroke(P); }
+    ctx.strokeStyle = rgba(c, .5 * a); ctx.lineWidth = 2.4 * w * LW; ctx.stroke(P);
+    ctx.strokeStyle = rgba(tint(c), Math.min(1, .92 * a)); ctx.lineWidth = .95 * w * LW; ctx.stroke(P);
   }
   function boltPts(x1, y1, x2, y2, disp, levels = 5) {
     let pts = [[x1, y1], [x2, y2]], d = disp;
@@ -1052,7 +1055,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       const bp = boltPts(x, y, x + Math.cos(ang) * L, y + Math.sin(ang) * L, L * .45, 3); P.moveTo(x, y); for (const p of bp) P.lineTo(p[0], p[1]);
     }
     ctx.lineCap = ctx.lineJoin = "round";
-    ctx.strokeStyle = rgba(c, .1 * a); ctx.lineWidth = 12 * w; ctx.stroke(P);
+    ctx.strokeStyle = rgba(c, .1 * a); ctx.lineWidth = 12 * w * LW; ctx.stroke(P);
     glow3(P, a, c, w);
   }
   function arcBolt(x1, y1, x2, y2, lift, jit, a = 1, c = C.ice, w = 1) {
@@ -1352,23 +1355,37 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     HMAX = Math.max(...MODELS.flat().map((m) => m.ex.t + m.ex.b)); WMAX = Math.max(...MODELS.flat().map((m) => m.ex.w));
   }
   function measure() { // canvas size, the free gutters beside the welcome text, the scale and where the projectors stand
-    const r = box.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height);
-    if (w !== W || h !== H) { W = w; H = h; c.width = W * dpr; c.height = H * dpr; }
+    const r = box.getBoundingClientRect(), w = Math.round(r.width), h = Math.round(r.height), d = Math.min(devicePixelRatio || 1, w < 900 ? 2 : 1.5);
+    if (w !== W || h !== H || d !== dpr) { W = w; H = h; dpr = d; c.width = W * dpr; c.height = H * dpr; }
     const rel = (q) => [q.left - r.left, q.top - r.top, q.width, q.height];
-    veils = [...$("messages").querySelectorAll(".welcome h2, .welcome p, .welcome .btn, .welcome .sugg, .welcome .study-banner, .welcome .orb")].map((e) => {
-      if (!e.matches("h2, p")) return rel(e.getBoundingClientRect());
-      const rg = document.createRange(); rg.selectNodeContents(e); return rel(rg.getBoundingClientRect()); // headings and paragraphs: only where the text is
-    }).filter((v) => v[2] > 0 && v[3] > 0);
+    const items = [...$("messages").querySelectorAll(".welcome h2, .welcome p, .welcome .btn, .welcome .sugg, .welcome .study-banner, .welcome .orb")].map((e) => {
+      if (!e.matches("h2, p")) return [e, rel(e.getBoundingClientRect())];
+      const rg = document.createRange(); rg.selectNodeContents(e); return [e, rel(rg.getBoundingClientRect())]; // headings and paragraphs: only where the text is
+    }).filter(([, v]) => v[2] > 0 && v[3] > 0);
     cl = W / 2 - 320; cr = W / 2 + 320;
-    for (const [x, , vw] of veils) { cl = Math.min(cl, x); cr = Math.max(cr, x + vw); }
+    for (const [, [x, , vw]] of items) { cl = Math.min(cl, x); cr = Math.max(cr, x + vw); }
     const head = $("chatHead").getBoundingClientRect(), comp = box.querySelector(".composer");
     top0 = head.height ? head.bottom - r.top : 0; bot0 = comp ? comp.getBoundingClientRect().top - r.top : H;
     const gw = Math.min(cl, W - cr) - 28, avail = bot0 - top0, need = HMAX + GAP + 50;
     K = Math.min(gw / (2 * WMAX * .94), (avail - 20) / need, 1.1);
+    const o = $("messages").querySelector(".welcome .orb");
+    mini = K < .5 && !!o; // no room beside the text (phones): a smaller orb with two small holograms next to it
+    box.classList.toggle("holo-mini", mini);
+    veils = items.filter(([e]) => !(mini && e === o)).map(([, v]) => v);
+    if (mini) { placeMini(); return; }
     by = top0 + (avail - need * K) / 2 + (HMAX + GAP + 12) * K;
     SX = [Math.max((cl - 28) / 2, cl - 28 - (WMAX + 40) * K), Math.min(cr + 28 + (W - cr - 28) / 2, cr + 28 + (WMAX + 40) * K)];
-    const o = $("messages").querySelector(".welcome .orb");
     if (o) { const q = rel(o.getBoundingClientRect()); ORB = [q[0] + q[2] / 2, q[1] + q[3] / 2, q[2] / 2]; } else ORB = [W / 2, top0 + 80, 40];
+  }
+  function placeMini() { // the orb's layout position (its floating motion left out), and a hologram on each side of it
+    const o = $("messages").querySelector(".welcome .orb"), p = o && o.offsetParent; if (!p) { K = 0; return; }
+    const r = box.getBoundingClientRect(), pr = p.getBoundingClientRect(), dm = o.offsetWidth, ro = dm / 2;
+    const ox = pr.left - r.left + p.clientLeft + o.offsetLeft - p.scrollLeft + ro, oy = pr.top - r.top + p.clientTop + o.offsetTop - p.scrollTop + o.offsetHeight / 2;
+    const need = HMAX + GAP + 50, side = Math.min(ox, W - ox) - ro - 18;
+    ORB = [ox, oy, ro];
+    K = Math.min(side / (2 * WMAX * .94), clamp(dm * 2.4, 110, 170) / need);
+    by = oy - need * K / 2 + (HMAX + GAP + 12) * K;
+    const off = ro + 12 + WMAX * K * .9; SX = [ox - off, ox + off];
   }
 
   function pad(s, X, colTop, hw, sec, col, a, flare) { // the projector: rings on the floor and a column of light up to the hologram
@@ -1388,8 +1405,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     const F = new Path2D(); F.moveTo(X - 100 * K, by); F.lineTo(x0, y); F.moveTo(X + 100 * K, by); F.lineTo(x1, y);
     glow3(F, .22 * a, col, .6, false);
     const L = new Path2D(); L.moveTo(x0, y); L.lineTo(x1, y); glow3(L, .9 * a, C.ice, 1.3);
-    glow(x0, y, 16, .8 * a, C.ice); glow(x1, y, 16, .8 * a, C.ice);
-    for (let i = 0; i < 6; i++) glow(lerp(x0, x1, rand()), y + (rand() - .5) * 6, 7, .55 * a, C.ice);
+    glow(x0, y, 16 * LW, .8 * a, C.ice); glow(x1, y, 16 * LW, .8 * a, C.ice);
+    for (let i = 0; i < 6; i++) glow(lerp(x0, x1, rand()), y + (rand() - .5) * 6 * LW, 7 * LW, .55 * a, C.ice);
   }
   function stream(sec) { // data flows from the left hologram into the orb and out to the right one
     if (!BB[0] || !BB[1]) return;
@@ -1404,7 +1421,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
   }
   function swarm(s, sec, dt, P, col, a) { // sparks drift slowly around each hologram and scatter from the pointer
     const b = BB[s], cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2, rx = (b[2] - b[0]) / 2 + 22 * K, ry = (b[3] - b[1]) / 2, k = clamp(dt * 60, .2, 3), damp = Math.pow(.86, k), spr = sprite(col), tr = new Path2D(), PR = 140 * Math.max(K, .7);
-    for (const p of sparks[s]) {
+    const sz = 8 * LW, list = mini ? sparks[s].slice(0, 36) : sparks[s];
+    for (const p of list) {
       const th = p.a + sec * (.07 + p.w * .3), hx = cx + Math.cos(th) * rx * p.rr, hy = cy + p.h * ry + Math.sin(th) * 10 * K, back = Math.sin(th) < 0;
       if (!p.set) { p.x = hx; p.y = hy; p.vx = p.vy = 0; p.set = true; }
       p.vx += (hx - p.x) * .05 * k; p.vy += (hy - p.y) * .05 * k;
@@ -1412,7 +1430,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       p.vx *= damp; p.vy *= damp; const v = Math.hypot(p.vx, p.vy); if (v > 18) { p.vx *= 18 / v; p.vy *= 18 / v; }
       const ox = p.x, oy = p.y; p.x += p.vx * k; p.y += p.vy * k;
       if (v > 3) { tr.moveTo(ox - p.vx * 1.5, oy - p.vy * 1.5); tr.lineTo(p.x, p.y); }
-      if (a > .02) { ctx.globalAlpha = (back ? .2 : .6) * a; ctx.drawImage(spr, p.x - 4, p.y - 4, 8, 8); }
+      if (a > .02) { ctx.globalAlpha = (back ? .2 : .6) * a; ctx.drawImage(spr, p.x - sz / 2, p.y - sz / 2, sz, sz); }
     }
     ctx.globalAlpha = 1; glow3(tr, .5 * a, C.cyan, .5, false);
   }
@@ -1446,11 +1464,12 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       away = false; clock = reduceMotion ? 8 : 0; BB[0] = BB[1] = null; vis[0] = vis[1] = 0; measuredAt = -1e9;
       for (const list of sparks) for (const p of list) p.set = false;
     }
-    if (now - measuredAt > 400) { measure(); measuredAt = now; }
-    const show = K >= .5; c.classList.toggle("on", show);
-    if (!show || (reduceMotion && now - drawnAt < 500)) return;
-    drawnAt = now;
+    if (now - measuredAt > 400) { measure(); measuredAt = now; } else if (mini) placeMini(); // the orb moves when the page scrolls
     if (!reduceMotion) clock += dt;
+    const show = mini ? K >= .15 : K >= .5; c.classList.toggle("on", show);
+    if (!show || (reduceMotion && now - drawnAt < 500) || (mini && now - drawnAt < 28)) return; // small screens: about 30 frames a second
+    const step = Math.min(.05, (now - drawnAt) / 1000); drawnAt = now;
+    LW = clamp(K * 1.15, .5, 1);
     const sec = reduceMotion ? 0 : now / 1000, mt = sec * SLOW;
     rand = rng(Math.floor(now / 110)); // bolts keep their shape for a moment instead of flickering every frame
 
@@ -1470,8 +1489,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       if (u < a0 || u >= b0 + DRAIN) { line = bot + 2; colTop = by; f = 0; }
       else if (u < a0 + REV) { const e = sm((u - a0) / REV); line = colTop = lerp(bot, top, e); f = e; cut = true; ba = Math.min(1, e * 6, (1 - e) * 6); }
       else if (u >= b0) { const e = sm((u - b0) / DRAIN); line = colTop = lerp(top, bot, e); f = 1 - e; cut = true; ba = Math.min(1, e * 6, (1 - e) * 6); }
-      vis[s] += (f - vis[s]) * Math.min(1, dt * 4);
-      const mine = real && (s ? real[0] >= W / 2 : real[0] < W / 2), kk = Math.min(1, dt * 2);
+      vis[s] += (f - vis[s]) * Math.min(1, step * 4);
+      const mine = real && (s ? real[0] >= W / 2 : real[0] < W / 2), kk = Math.min(1, step * 2);
       look[s] += ((mine ? clamp((real[0] - X) / 260, -1, 1) * .8 : 0) - look[s]) * kk;
       lookP[s] += ((mine ? clamp((real[1] - Y) / 380, -1, 1) * .25 : 0) - lookP[s]) * kk;
       const yaw = (m.spin ? mt * m.ws + s * 1.3 : (s ? -.36 : .36) + .28 * Math.sin(sec * .15 + s * 2.2)) + look[s] + (m.face || 0);
@@ -1482,10 +1501,10 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
         ctx.save(); if (cut) { ctx.beginPath(); ctx.rect(s ? W / 2 : 0, line, W / 2, H - line + 10); ctx.clip(); }
         const bb = drawModel(m, X, Y, yaw, lookP[s], 1, mt, fx);
         ctx.restore();
-        if (!BB[s]) BB[s] = bb.slice(); else for (let i = 0; i < 4; i++) BB[s][i] += (bb[i] - BB[s][i]) * Math.min(1, dt * 2.5);
+        if (!BB[s]) BB[s] = bb.slice(); else for (let i = 0; i < 4; i++) BB[s][i] += (bb[i] - BB[s][i]) * Math.min(1, step * 2.5);
         if (ba > .01) beam(X, line, bb, col, ba);
       }
-      if (BB[s]) swarm(s, sec, dt, real, col, vis[s]);
+      if (BB[s]) swarm(s, sec, step, real, col, vis[s]);
     }
     stream(sec);
     pointerFx(real, fx.verts);
