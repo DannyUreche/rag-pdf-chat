@@ -28,7 +28,9 @@ Upload a PDF and ask it anything, in any language. Every answer comes with its *
 |---|---|
 | 💬 **Chat with your PDFs** | Pick one PDF (or several) and ask questions. Answers stream in word by word and cite the excerpts they use: `[1]`, `[2]`. |
 | 📍 **Exact source, inside the PDF** | Click a source and the PDF opens on the right, on the right page, with the cited passage **highlighted in yellow**. Only the best source is shown by default; the rest are one click away. |
+| ⬆️ **Upload from anywhere** | The sidebar opens on **Documente**, and an **Încarcă PDF nou** button sits right above **Conversație nouă**. |
 | 💾 **Saved conversations** | Every conversation is saved automatically in the sidebar, grouped by day and searchable. Reopen one any time and pick up where you left off. |
+| 📁 **Projects** | Group PDFs and conversations by subject (thesis, an exam, a contract). Each project has its own PDFs, a description and instructions for Lumen ("answer in English", "explain like I'm new to this"). New chats inside a project search only its PDFs and follow its instructions. Switch projects from the sidebar, or add any conversation to a project from its `⋯` menu. |
 | 🗂️ **Organise conversations** | Each conversation has a `⋯` menu (or right click): mark as unread, pin to the top, rename, move to a section, archive, delete. Every action also has a key: `U` `P` `R` `A` `D`. Click the title above the chat to rename it there. |
 | 📝 **Export to Markdown** | Download any conversation as a `.md` file, with the documents it used and the page of every source. |
 | ⌨️ **Keyboard shortcuts** | `/` jumps to the question box, `Ctrl`+`K` searches your conversations. |
@@ -226,9 +228,11 @@ flowchart LR
 | `GET` | `/documents/{id}/pages/{n}/highlights?chunk_id=` | Rectangles of the cited passage on that page |
 | `POST` | `/search` | Semantic search: `{query, top_k, document_ids?}` |
 | `POST` | `/chat` | Full RAG answer: `{question, document_ids?, history?}` |
-| `POST` | `/chat/stream` | Streamed answer (SSE: `conversation`, `sources`, `token`, `done`), saved to a conversation |
+| `POST` | `/chat/stream` | Streamed answer (SSE: `conversation`, `sources`, `token`, `done`), saved to a conversation; `project_id` puts a new conversation in a project |
 | `GET` / `POST` | `/conversations` | List conversations / create one |
-| `GET` / `PATCH` / `DELETE` | `/conversations/{id}` | Messages / change `title`, `document_ids`, `pinned`, `unread`, `archived`, `section` (`""` removes it) / delete |
+| `GET` / `PATCH` / `DELETE` | `/conversations/{id}` | Messages / change `title`, `document_ids`, `pinned`, `unread`, `archived`, `section`, `project_id` (`""` removes the last two) / delete |
+| `GET` / `POST` | `/projects` | Your projects / create one: `{name, description?, instructions?, document_ids?}` |
+| `PATCH` / `DELETE` | `/projects/{id}` | Change a project / delete it (its conversations stay, without a project) |
 | `POST` | `/speech/transcribe` | Transcribe audio (any language) |
 | `GET` / `POST` | `/study/tests` | Your tests / new test: `{document_ids?, difficulty, num_questions}` |
 | `GET` / `DELETE` | `/study/tests/{id}` | A test with its attempt history / delete it |
