@@ -1353,7 +1353,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
   const look = [0, 0], lookP = [0, 0], BB = [null, null], vis = [0, 0];
   // turning on the projector: each hologram spins all the way round; a drag turns it by hand and a flick keeps it spinning that way
   const BASE = .45, ang = [.36, -.36], dir = [1, -1], vel = [BASE, -BASE];
-  let drag = null;
+  let drag = null, lastTap = { s: -1, t: 0 }, now0 = { si: 0, u: 0, dur: 1 };
   const sparks = [0, 1].map((s) => { const r = rng(50 + s); return Array.from({ length: 80 }, () => ({ a: r() * TAU, rr: .7 + r() * .6, w: (r() - .5) * .5, h: r() * 1.5 - .75, x: 0, y: 0, vx: 0, vy: 0, set: false })); });
 
   function build() {
@@ -1482,7 +1482,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
     const tc = clock % CYCLE; let si = 0;
     while (si < SCENES.length - 1 && tc >= START[si] + DUR[si]) si++;
-    const u = tc - START[si], dur = DUR[si];
+    const u = tc - START[si], dur = DUR[si]; now0 = { si, u, dur };
     const real = PTR && now - PTR.t < 4000 && (PTR.x < cl - 12 || PTR.x > cr + 12) && PTR.y > top0 && PTR.y < bot0 ? [PTR.x, PTR.y] : null;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = "source-over"; ctx.globalAlpha = 1; ctx.setLineDash([]); ctx.clearRect(0, 0, W, H);
@@ -1533,6 +1533,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
   box.addEventListener("pointerdown", (e) => {
     if (e.button > 0 || drag) return;
     const p = at(e), s = hitSide(p); if (s < 0) return;
+    const t = performance.now();
+    if (lastTap.s === s && t - lastTap.t < 400) { nextScene(); lastTap = { s: -1, t: 0 }; } else lastTap = { s, t };
     drag = { s, id: e.pointerId, x: p[0], t: performance.now(), v: 0, sign: dir[s] };
     try { box.setPointerCapture(e.pointerId); } catch {}
     box.classList.add("holo-drag"); e.preventDefault();
@@ -1546,6 +1548,11 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       drag.x = p[0]; drag.t = now;
     } else if (e.pointerType === "mouse") box.style.cursor = hitSide(p) >= 0 ? "grab" : "";
   });
+  function nextScene() { // double click or double tap: the scene sinks into the projectors now and the next one rises
+    const { u, dur } = now0, drainAt = dur - .4 - DRAIN;
+    if (reduceMotion) { clock = (clock - u + dur + 8) % CYCLE; return; }
+    if (u > .7 + REV && u < drainAt) clock += drainAt - u;
+  }
   const release = (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     const s = drag.s, v = performance.now() - drag.t < 150 && Math.abs(drag.v) > .6 ? drag.v : 0; // a flick keeps its speed, a slow release just sets the direction
@@ -1555,7 +1562,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
   box.addEventListener("pointerup", release);
   box.addEventListener("pointercancel", release);
   box.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) PTR = null; });
-  window.__holo = { seek: (t) => { clock = t; }, ptr: (x, y) => { PTR = x == null ? null : { x, y, t: performance.now() }; }, spin: () => ({ ang: ang.slice(), vel: vel.slice(), dir: dir.slice(), bb: BB.map((b) => b && b.map(Math.round)), drag: !!drag }) };
+  window.__holo = { seek: (t) => { clock = t; }, ptr: (x, y) => { PTR = x == null ? null : { x, y, t: performance.now() }; }, next: nextScene, scene: () => now0.si, spin: () => ({ ang: ang.slice(), vel: vel.slice(), dir: dir.slice(), bb: BB.map((b) => b && b.map(Math.round)), drag: !!drag }) };
   (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(frame));
 })();
 
