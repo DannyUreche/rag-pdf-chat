@@ -385,6 +385,12 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .cm-item:hover, .cm-item:focus-visible { background: rgba(255,255,255,.07); outline: none; }
 .cm-item.danger { color: #f87171; }
 .cm-item.danger:hover, .cm-item.danger:focus-visible { background: rgba(239,68,68,.12); }
+.cm-input { display: flex; align-items: center; gap: 8px; margin: 4px 2px 2px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,.03); }
+.cm-input:focus-within { border-color: rgba(139,92,246,.6); box-shadow: 0 0 0 3px rgba(139,92,246,.15); }
+.cm-input input { flex: 1; min-width: 0; padding: 8px 0; border: 0; background: none; color: var(--text); font-family: inherit; font-size: 13px; outline: none; }
+.cm-input kbd { font: 500 11px var(--mono); color: var(--faint); }
+.conv-group.sec { display: flex; align-items: center; gap: 6px; color: #c4b5fd; text-transform: none; letter-spacing: .02em; font-size: 11.5px; }
+.conv-group.sec svg { width: 13px; height: 13px; }
 .cm-sep { height: 1px; margin: 5px 6px; background: var(--border); }
 .empty-convs { text-align: center; color: var(--faint); font-size: 13.5px; padding: 34px 12px; line-height: 1.6; }
 .empty-convs .bub { width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 18px 18px 18px 6px; background: linear-gradient(135deg, rgba(139,92,246,.35), rgba(34,211,238,.2)); border: 1px solid rgba(139,92,246,.4); display: grid; place-items: center; animation: floaty 3s ease-in-out infinite; }
@@ -2132,6 +2138,7 @@ async function loadConvs() {
   renderConvs();
 }
 let showArchived = false;
+const convMenu = { el: null, id: null, btn: null };
 function convRow(c, i) {
   const sm = docSummary(c.document_ids);
   return `<div class="conv ${currentConv?.id === c.id ? "active" : ""}${c.unread ? " unread" : ""}${c.archived ? " archived" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
@@ -2142,11 +2149,13 @@ function convRow(c, i) {
 }
 function renderConvs() {
   const box = $("convs"); if (!box) return;
+  if (document.activeElement?.matches("#convs .title-edit")) return; // don't wipe a title being typed; it redraws when done
   const live = convs.filter((c) => !c.archived);
   $("convBadge").textContent = live.length || "";
   const term = $("convSearch").value.trim().toLowerCase();
   const match = (c) => !term || c.title.toLowerCase().includes(term);
-  const list = live.filter(match).sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0)); // pinned ones first, the rest stay newest first
+  const rank = (c) => (c.pinned ? 0 : c.section ? 1 : 2); // pinned first, then sections A-Z, then the rest newest first
+  const list = live.filter(match).sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? a.section.localeCompare(b.section, "ro") : 0));
   const arch = convs.filter((c) => c.archived && match(c));
   if (!convs.length) {
     box.innerHTML = `<div class="empty-convs"><div class="bub"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></div>Nicio conversație încă.<br>Pune o întrebare și o salvez automat aici.</div>`;
@@ -2155,8 +2164,8 @@ function renderConvs() {
   let html = "", last = "";
   if (!list.length) html = `<div class="empty-convs">${term ? "Nicio conversație nu se potrivește." : "Toate conversațiile sunt arhivate."}</div>`;
   list.forEach((c, i) => {
-    const g = c.pinned ? "Fixate" : dayGroup(c.updated_at);
-    if (g !== last) { html += `<div class="conv-group">${g}</div>`; last = g; }
+    const g = c.pinned ? "Fixate" : c.section ? "§" + c.section : dayGroup(c.updated_at);
+    if (g !== last) { html += g[0] === "§" ? `<div class="conv-group sec">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}${esc(c.section)}</div>` : `<div class="conv-group">${g}</div>`; last = g; }
     html += convRow(c, i);
   });
   if (arch.length) {
@@ -2165,6 +2174,10 @@ function renderConvs() {
     if (open) html += arch.map(convRow).join("");
   }
   box.innerHTML = html;
+  if (convMenu.el) { // a menu stays open across redraws, pinned to the new copy of its button
+    const b = box.querySelector(`[data-conv="${CSS.escape(convMenu.id)}"] [data-conv-menu]`);
+    if (b) { convMenu.btn = b; b.closest(".conv").classList.add("menu-open"); } else closeConvMenu();
+  }
 }
 $("convSearch").addEventListener("input", renderConvs);
 $("convs").addEventListener("click", async (e) => {
@@ -2192,13 +2205,24 @@ function convActions(c) { // the entries of a conversation's ⋯ menu, top to bo
       run: () => patchConv(c.id, { pinned: !c.pinned }, c.pinned ? "Conversația nu mai e fixată." : "Conversație fixată sus în listă.") },
     { k: "rename", key: "R", label: "Redenumește", icon: IC('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'),
       run: () => { const el = document.querySelector(`[data-conv="${CSS.escape(c.id)}"] .ct`); if (el) editTitle(el, c.id); } },
+    { k: "section", label: "Mută în secțiune", sub: () => sectionActions(c), icon: IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') },
     { k: "archive", key: "A", label: c.archived ? "Scoate din arhivă" : "Arhivează", icon: IC('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>'),
       run: () => patchConv(c.id, { archived: !c.archived }, c.archived ? "Conversația s-a întors în listă." : "Conversație arhivată. O găsești jos, la Arhivate.") },
     { sep: true },
     { k: "delete", key: "D", label: "Șterge", danger: true, icon: IC('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'), run: () => deleteConv(c.id) },
   ];
 }
-const convMenu = { el: null, id: null, btn: null };
+function sectionActions(c) { // the "Mută în secțiune" submenu: existing sections, a new one, or none
+  const names = [...new Set(convs.map((x) => x.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
+  const move = (name) => patchConv(c.id, { section: name }, name ? `Conversația e acum în „${name}”.` : "Conversația nu mai e într-o secțiune.");
+  return [
+    { k: "back", label: "Înapoi", icon: IC('<path d="M15 18l-6-6 6-6"/>'), sub: () => convActions(c) },
+    { sep: true },
+    ...names.map((n) => ({ k: "s:" + n, label: n, icon: IC(c.section === n ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'), run: () => c.section !== n && move(n) })),
+    { input: true, placeholder: names.length ? "Sau o secțiune nouă…" : "Numele secțiunii noi…", run: (v) => { v = v.trim().slice(0, 60); if (v && v !== c.section) move(v); } },
+    ...(c.section ? [{ sep: true }, { k: "nosec", label: "Scoate din secțiune", icon: IC('<path d="M18 6L6 18M6 6l12 12"/>'), run: () => move("") }] : []),
+  ];
+}
 function closeConvMenu(refocus) {
   if (!convMenu.el) return;
   convMenu.el.remove(); convMenu.btn?.closest(".conv")?.classList.remove("menu-open");
@@ -2207,25 +2231,36 @@ function closeConvMenu(refocus) {
 }
 function openConvMenu(id, btn) {
   closeConvMenu(); const c = convs.find((x) => x.id === id); if (!c) return;
-  const acts = convActions(c), m = document.createElement("div");
+  let acts = []; const m = document.createElement("div");
   m.className = "conv-menu"; m.setAttribute("role", "menu");
-  m.innerHTML = acts.map((a, i) => a.sep ? '<div class="cm-sep" role="separator"></div>'
-    : `<button type="button" role="menuitem" class="cm-item${a.danger ? " danger" : ""}" data-i="${i}">${a.icon}<span>${a.label}</span>${a.sub ? '<i class="cm-arrow">›</i>' : `<kbd>${a.key}</kbd>`}</button>`).join("");
   document.body.appendChild(m);
-  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - 6)) + "px";
-  m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 4)) + "px";
   Object.assign(convMenu, { el: m, id, btn }); btn.closest(".conv").classList.add("menu-open");
-  const run = (a) => { if (!a || a.sep) return; closeConvMenu(); a.run(); };
-  m.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) run(acts[+b.dataset.i]); };
+  const fill = (list) => { // draws a list of entries; submenus replace the list in place
+    acts = list;
+    m.innerHTML = list.map((a, i) => a.sep ? '<div class="cm-sep" role="separator"></div>'
+      : a.input ? `<div class="cm-input"><input data-i="${i}" maxlength="60" placeholder="${esc(a.placeholder)}" aria-label="${esc(a.placeholder)}"><kbd>↵</kbd></div>`
+      : `<button type="button" role="menuitem" class="cm-item${a.danger ? " danger" : ""}" data-i="${i}">${a.icon}<span>${esc(a.label)}</span>${a.sub && a.k !== "back" ? '<i class="cm-arrow">›</i>' : a.key ? `<kbd>${a.key}</kbd>` : ""}</button>`).join("");
+    const r = convMenu.btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+    m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - 6)) + "px";
+    m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 4)) + "px";
+    m.querySelector(".cm-item")?.focus();
+  };
+  const run = (a, v) => { if (!a || a.sep) return; if (a.sub) return fill(a.sub()); if (a.input && v === undefined) return; closeConvMenu(); a.run(v); };
+  m.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) run(acts[+b.dataset.i]); };
   m.onkeydown = (e) => {
-    const items = [...m.querySelectorAll(".cm-item")], at = items.indexOf(document.activeElement);
+    const items = [...m.querySelectorAll(".cm-item, .cm-input input")], at = items.indexOf(document.activeElement);
+    if (e.target.matches(".cm-input input") && e.key !== "Escape" && e.key !== "ArrowDown" && e.key !== "ArrowUp") {
+      if (e.key === "Enter") { e.preventDefault(); run(acts[+e.target.dataset.i], e.target.value); }
+      e.stopPropagation(); return;
+    }
     if (e.key === "Escape") { e.preventDefault(); closeConvMenu(true); }
+    else if (e.key === "ArrowRight" && acts[+document.activeElement.dataset?.i]?.sub) { e.preventDefault(); run(acts[+document.activeElement.dataset.i]); }
+    else if (e.key === "ArrowLeft" && acts[0]?.k === "back") { e.preventDefault(); run(acts[0]); }
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { const a = acts.find((x) => x.key === e.key.toUpperCase()); if (a) { e.preventDefault(); run(a); } }
     e.stopPropagation();
   };
-  m.querySelector(".cm-item").focus();
+  fill(convActions(c));
 }
 document.addEventListener("pointerdown", (e) => { if (convMenu.el && !convMenu.el.contains(e.target) && !e.target.closest("[data-conv-menu]")) closeConvMenu(); }, true);
 addEventListener("resize", () => closeConvMenu()); $("convs").addEventListener("scroll", () => closeConvMenu());
@@ -2288,7 +2323,7 @@ function editTitle(el, id) { // the title turns into a text box: Enter saves, Es
   inp.className = "title-edit"; inp.value = old; inp.maxLength = 200; inp.setAttribute("aria-label", "Titlul conversației");
   el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
   let done = false;
-  const finish = (save) => { if (done) return; done = true; const v = inp.value; el.innerHTML = html; if (save) renameConv(id, v); };
+  const finish = (save) => { if (done) return; done = true; const v = inp.value; el.innerHTML = html; if (save) renameConv(id, v); renderConvs(); };
   inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } };
   inp.onclick = (e) => e.stopPropagation();
   inp.onblur = () => finish(true);
