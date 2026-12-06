@@ -346,6 +346,18 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 @keyframes panelIn { from { opacity: 0; transform: translateY(6px); } }
 .new-chat { width: 100%; padding: 12px; font-size: 14px; justify-content: center; }
 #uploadSide + .new-chat { margin-top: -4px; }
+.proj-switch { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px 8px 8px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; text-align: left; cursor: pointer; transition: border-color .2s, background .2s; }
+.proj-switch:hover, .proj-switch.open { border-color: rgba(139,92,246,.5); background: var(--surface-2); }
+.proj-switch.on { border-color: rgba(139,92,246,.45); background: linear-gradient(135deg, rgba(139,92,246,.16), rgba(34,211,238,.05)); }
+.proj-switch .pj-ic { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; background: rgba(139,92,246,.18); color: #c4b5fd; }
+.proj-switch .pj-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.proj-switch .pj-tx small { font: 600 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.proj-switch .pj-tx b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.proj-switch .pj-n { flex: none; font: 600 10.5px var(--mono); color: var(--muted); padding: 2px 7px; border-radius: 99px; background: rgba(255,255,255,.07); }
+.proj-switch .pj-arrow { font-style: normal; color: var(--faint); transition: transform .2s; }
+.proj-switch.open .pj-arrow { transform: rotate(180deg); }
+.cm-head { padding: 6px 10px 3px; font: 600 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
+.proj-menu { max-height: min(420px, 70vh); overflow-y: auto; }
 .conv-search { position: relative; }
 .conv-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
 .conv-search input { width: 100%; padding: 10px 12px 10px 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; outline: none; transition: border-color .2s; }
@@ -838,6 +850,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
       <div class="side-panel" id="panelChats">
         <button class="btn btn-primary new-chat" id="uploadSide" data-upload title="Încarcă unul sau mai multe PDF-uri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF nou</button>
         <button class="btn btn-primary new-chat" id="newChatSide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă</button>
+        <button type="button" class="proj-switch" id="projSwitch" aria-haspopup="menu"></button>
         <div class="conv-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="convSearch" type="search" placeholder="Caută în conversații…" aria-label="Caută în conversații"></div>
         <div class="convs" id="convs"></div>
       </div>
@@ -1766,7 +1779,7 @@ async function showApp() {
   demoRunning = false;
   $("landing").classList.add("hidden"); $("app").classList.remove("hidden");
   document.body.classList.add("in-app");
-  await Promise.all([loadDocs(true), loadConvs()]);
+  await Promise.all([loadDocs(true), loadConvs(), loadProjects()]);
   resetChat();
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
@@ -2141,6 +2154,74 @@ async function loadConvs() {
   renderConvs();
 }
 let showArchived = false;
+let projects = [], activeProject = null;
+try { activeProject = localStorage.getItem("project"); } catch (_) {}
+const projectOf = (id) => projects.find((p) => p.id === id);
+async function loadProjects() {
+  try { projects = await (await api("/projects")).json(); } catch (_) { projects = []; }
+  if (activeProject && !projectOf(activeProject)) setProject(null); else { renderProjBar(); renderConvs(); }
+}
+function setProject(id) { // which project the sidebar shows; null = every conversation
+  activeProject = id || null;
+  try { id ? localStorage.setItem("project", id) : localStorage.removeItem("project"); } catch (_) {}
+  renderProjBar(); renderConvs();
+}
+function renderProjBar() {
+  const b = $("projSwitch"); if (!b) return;
+  const p = projectOf(activeProject), n = p ? p.document_ids.length : 0;
+  b.classList.toggle("on", !!p);
+  b.innerHTML = `<span class="pj-ic">${IC(p ? '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>' : '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}</span>
+    <span class="pj-tx"><small>${p ? "Proiect" : "Proiecte"}</small><b>${esc(p ? p.name : "Toate conversațiile")}</b></span>
+    ${p ? `<span class="pj-n">${n ? n + " PDF" : "fără PDF"}</span>` : projects.length ? `<span class="pj-n">${projects.length}</span>` : ""}<i class="pj-arrow">⌄</i>`;
+  b.title = p ? `Proiectul „${p.name}”. Click ca să schimbi proiectul.` : "Alege un proiect sau creează unul nou";
+}
+async function createProject(name) {
+  name = name.trim().slice(0, 80); if (!name) return null;
+  try {
+    const p = await (await api("/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) })).json();
+    projects = [...projects, p].sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    toast(`Proiectul „${p.name}” a fost creat.`);
+    return p;
+  } catch (err) { toast(err.message, "err"); return null; }
+}
+const projMenu = { el: null };
+function closeProjMenu(refocus) {
+  if (!projMenu.el) return;
+  projMenu.el.remove(); projMenu.el = null; $("projSwitch").classList.remove("open");
+  if (refocus) $("projSwitch").focus();
+}
+function openProjMenu() {
+  if (projMenu.el) return closeProjMenu();
+  closeConvMenu();
+  const btn = $("projSwitch"), m = document.createElement("div");
+  m.className = "conv-menu proj-menu"; m.setAttribute("role", "menu");
+  const count = (id) => convs.filter((c) => !c.archived && (!id || c.project_id === id)).length;
+  const tick = IC('<path d="M20 6L9 17l-5-5"/>');
+  m.innerHTML = `<button type="button" role="menuitem" class="cm-item" data-proj="">${activeProject ? IC('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>') : tick}<span>Toate conversațiile</span><kbd>${count(null)}</kbd></button>`
+    + (projects.length ? '<div class="cm-sep" role="separator"></div><div class="cm-head">Proiectele tale</div>' : "")
+    + projects.map((p) => `<button type="button" role="menuitem" class="cm-item" data-proj="${esc(p.id)}">${p.id === activeProject ? tick : IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(p.name)}</span><kbd>${count(p.id)}</kbd></button>`).join("")
+    + `<div class="cm-sep" role="separator"></div><div class="cm-input"><input maxlength="80" placeholder="Proiect nou…" aria-label="Numele proiectului nou"><kbd>↵</kbd></div>`;
+  document.body.appendChild(m); projMenu.el = m; btn.classList.add("open");
+  const r = btn.getBoundingClientRect();
+  m.style.minWidth = r.width + "px";
+  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px";
+  m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
+  m.onclick = (e) => { const b = e.target.closest("[data-proj]"); if (b) { closeProjMenu(); setProject(b.dataset.proj); } };
+  m.onkeydown = async (e) => {
+    const items = [...m.querySelectorAll(".cm-item, .cm-input input")], at = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); closeProjMenu(true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+    else if (e.key === "Enter" && e.target.matches(".cm-input input")) {
+      e.preventDefault(); const p = await createProject(e.target.value);
+      if (p) { closeProjMenu(); setProject(p.id); }
+    }
+    e.stopPropagation();
+  };
+  (m.querySelector(`[data-proj="${CSS.escape(activeProject || "")}"]`) || m.querySelector(".cm-item")).focus();
+}
+$("projSwitch").onclick = openProjMenu;
+document.addEventListener("pointerdown", (e) => { if (projMenu.el && !projMenu.el.contains(e.target) && !e.target.closest("#projSwitch")) closeProjMenu(); }, true);
+addEventListener("resize", () => closeProjMenu());
 const convMenu = { el: null, id: null, btn: null };
 function convRow(c, i) {
   const sm = docSummary(c.document_ids);
@@ -2153,13 +2234,18 @@ function convRow(c, i) {
 function renderConvs() {
   const box = $("convs"); if (!box) return;
   if (document.activeElement?.matches("#convs .title-edit")) return; // don't wipe a title being typed; it redraws when done
-  const live = convs.filter((c) => !c.archived);
+  const scope = convs.filter((c) => !activeProject || c.project_id === activeProject); // only the open project's conversations
+  const live = scope.filter((c) => !c.archived);
   $("convBadge").textContent = live.length || "";
   const term = $("convSearch").value.trim().toLowerCase();
   const match = (c) => !term || c.title.toLowerCase().includes(term);
   const rank = (c) => (c.pinned ? 0 : c.section ? 1 : 2); // pinned first, then sections A-Z, then the rest newest first
   const list = live.filter(match).sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? a.section.localeCompare(b.section, "ro") : 0));
-  const arch = convs.filter((c) => c.archived && match(c));
+  const arch = scope.filter((c) => c.archived && match(c));
+  if (!scope.length && activeProject) {
+    box.innerHTML = `<div class="empty-convs"><div class="bub">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}</div>Nicio conversație în „${esc(projectOf(activeProject)?.name || "")}” încă.<br>Pune o întrebare și o salvez aici.</div>`;
+    return;
+  }
   if (!convs.length) {
     box.innerHTML = `<div class="empty-convs"><div class="bub"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></div>Nicio conversație încă.<br>Pune o întrebare și o salvez automat aici.</div>`;
     return;
@@ -2846,7 +2932,7 @@ function burst() {
 document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { e.preventDefault(); $("file").click(); } });
 
 /* ================= Boot ================= */
-if (token) showApp().catch(() => logout());
+if (token) showApp().catch((e) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
 else runDemo();
 </script>
 </body>
