@@ -445,6 +445,11 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .chip.all { background: rgba(139,92,246,.14); border-color: rgba(139,92,246,.35); color: #ddd6fe; }
 .ch-change { border: 1px dashed var(--border-strong); background: none; color: #c4b5fd; font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 8px; cursor: pointer; transition: .2s; }
 .ch-change:hover { border-color: rgba(139,92,246,.7); color: #fff; }
+.ch-proj { display: inline-flex; align-items: center; gap: 6px; max-width: 180px; border: 0; background: none; color: #c4b5fd; font: inherit; font-size: 13px; font-weight: 500; padding: 2px 6px; margin: 0 -2px 0 -6px; border-radius: 7px; cursor: pointer; transition: background .2s; }
+.ch-proj span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ch-proj svg { flex: none; width: 14px; height: 14px; }
+.ch-proj:hover { background: rgba(139,92,246,.14); }
+.ch-sep { color: var(--faint); margin: 0 2px; }
 .ch-export { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-strong); background: rgba(255,255,255,.04); color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; cursor: pointer; transition: .2s; margin-left: 4px; }
 .ch-name { cursor: text; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; transition: background .2s; }
 .ch-name:hover, .ch-name:focus-visible { background: rgba(255,255,255,.06); outline: none; }
@@ -2203,7 +2208,7 @@ function setProject(id) { // which project the sidebar shows; null = every conve
     currentConv = null; selected.clear(); projectDocs().forEach((d) => selected.add(d));
     renderDocs(); resetChat();
   }
-  renderProjBar(); renderConvs();
+  renderProjBar(); renderConvs(); renderChatHead();
 }
 function projectDocs(id = activeProject) { // the project's PDFs that are processed and still exist
   const p = projectOf(id); if (!p) return [];
@@ -2503,10 +2508,13 @@ function renderChatHead() {
   const chips = ids && ids.length
     ? ids.map((id) => `<span class="chip"><span class="pd">PDF</span><span title="${esc(docName(id) || "document șters")}">${esc(docName(id) || "document șters")}</span></span>`).join("")
     : '<span class="chip all"><span>✦ Toate documentele</span></span>';
-  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span><b class="${currentConv ? "ch-name" : ""}" ${currentConv ? 'id="convTitle" tabindex="0" role="button" title="Click ca să redenumești conversația"' : ""}>${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
+  const proj = projectOf(currentConv ? currentConv.project_id : activeProject); // the project this chat belongs to
+  const projChip = proj ? `<button class="ch-proj" id="chProj" type="button" title="Deschide proiectul „${esc(proj.name)}”">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(proj.name)}</span></button><span class="ch-sep">/</span>` : "";
+  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span>${projChip}<b class="${currentConv ? "ch-name" : ""}" ${currentConv ? 'id="convTitle" tabindex="0" role="button" title="Click ca să redenumești conversația"' : ""}>${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
     <div class="ch-docs"><span class="lbl">Vorbești cu</span>${chips}<button class="ch-change" id="changeDocs" type="button">schimbă</button></div>`;
   $("changeDocs").onclick = () => openPicker("change");
   if ($("exportConv")) $("exportConv").onclick = exportConv;
+  if ($("chProj")) $("chProj").onclick = () => { setSideTab("chats"); if (activeProject !== proj.id) setProject(proj.id); };
   const t = $("convTitle");
   if (t) { t.onclick = () => editTitle(t, currentConv.id); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); editTitle(t, currentConv.id); } }; }
 }
