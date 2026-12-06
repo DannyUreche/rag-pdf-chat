@@ -363,6 +363,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .conv .icon-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; width: 30px; height: 30px; }
 .conv:hover .icon-btn, .conv:focus-within .icon-btn, .conv.menu-open .icon-btn { opacity: 1; }
 .conv.menu-open { background: var(--surface-2); border-color: var(--border); }
+@media (hover: none) { .conv .icon-btn { opacity: .75; } .conv.unread::after { right: 44px; } .conv.unread:focus-within::after { opacity: 1; } }
 .conv.unread .ct { font-weight: 700; color: #fff; }
 .conv.unread::after { content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: linear-gradient(135deg, #a78bfa, #22d3ee); box-shadow: 0 0 10px rgba(139,92,246,.9); transition: opacity .2s; }
 .conv.unread:hover::after, .conv.unread:focus-within::after, .conv.unread.menu-open::after { opacity: 0; }
@@ -2240,10 +2241,7 @@ function openConvMenu(id, btn) {
     m.innerHTML = list.map((a, i) => a.sep ? '<div class="cm-sep" role="separator"></div>'
       : a.input ? `<div class="cm-input"><input data-i="${i}" maxlength="60" placeholder="${esc(a.placeholder)}" aria-label="${esc(a.placeholder)}"><kbd>↵</kbd></div>`
       : `<button type="button" role="menuitem" class="cm-item${a.danger ? " danger" : ""}" data-i="${i}">${a.icon}<span>${esc(a.label)}</span>${a.sub && a.k !== "back" ? '<i class="cm-arrow">›</i>' : a.key ? `<kbd>${a.key}</kbd>` : ""}</button>`).join("");
-    const r = convMenu.btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-    m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - 6)) + "px";
-    m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 4)) + "px";
-    m.querySelector(".cm-item")?.focus();
+    placeConvMenu(); m.querySelector(".cm-item")?.focus();
   };
   const run = (a, v) => { if (!a || a.sep) return; if (a.sub) return fill(a.sub()); if (a.input && v === undefined) return; closeConvMenu(); a.run(v); };
   m.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) run(acts[+b.dataset.i]); };
@@ -2263,7 +2261,13 @@ function openConvMenu(id, btn) {
   fill(convActions(c));
 }
 document.addEventListener("pointerdown", (e) => { if (convMenu.el && !convMenu.el.contains(e.target) && !e.target.closest("[data-conv-menu]")) closeConvMenu(); }, true);
-addEventListener("resize", () => closeConvMenu()); $("convs").addEventListener("scroll", () => closeConvMenu());
+function placeConvMenu() { // under the ⋯ button, kept inside the screen
+  const m = convMenu.el; if (!m) return;
+  const r = convMenu.btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - 6)) + "px";
+  m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 4)) + "px";
+}
+addEventListener("resize", placeConvMenu); document.addEventListener("scroll", placeConvMenu, { capture: true, passive: true });
 $("convs").addEventListener("keydown", (e) => {
   if (!e.target.matches("[data-conv]")) return;
   if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openConv(e.target.dataset.conv); }
