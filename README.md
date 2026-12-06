@@ -29,6 +29,10 @@ Upload a PDF and ask it anything, in any language. Every answer comes with its *
 | 💬 **Chat with your PDFs** | Pick one PDF (or several) and ask questions. Answers stream in word by word and cite the excerpts they use: `[1]`, `[2]`. |
 | 📍 **Exact source, inside the PDF** | Click a source and the PDF opens on the right, on the right page, with the cited passage **highlighted in yellow**. Only the best source is shown by default; the rest are one click away. |
 | 💾 **Saved conversations** | Every conversation is saved automatically in the sidebar, grouped by day and searchable. Reopen one any time and pick up where you left off. |
+| 🗂️ **Organise conversations** | Each conversation has a `⋯` menu (or right click): mark as unread, pin to the top, rename, move to a section, archive, delete. Every action also has a key: `U` `P` `R` `A` `D`. Click the title above the chat to rename it there. |
+| 📝 **Export to Markdown** | Download any conversation as a `.md` file, with the documents it used and the page of every source. |
+| ⌨️ **Keyboard shortcuts** | `/` jumps to the question box, `Ctrl`+`K` searches your conversations. |
+| 🌀 **Hologram welcome screen** | 3D line-art holograms rise from projectors beside the orb and spin on their own. Drag or flick them with the mouse or a finger to turn them; double click or double tap to skip to the next scene. On phones they shrink to sit beside the orb. |
 | 🎤 **Voice input in any language** | Click the microphone and speak Romanian, English or any other language. Transcription is done with Whisper. |
 | 🎓 **Study mode: scored tests** | Choose the PDF, the difficulty (easy / medium / hard) and 5–20 questions. You get a test with flip cards and a score out of 100. Tests are saved as "Test 1, Test 2…", and you can retake a whole test or practise only your mistakes. |
 | 🌍 **Multilingual** | Multilingual embeddings: ask in English about a Romanian PDF, or the other way round. |
@@ -224,7 +228,7 @@ flowchart LR
 | `POST` | `/chat` | Full RAG answer: `{question, document_ids?, history?}` |
 | `POST` | `/chat/stream` | Streamed answer (SSE: `conversation`, `sources`, `token`, `done`), saved to a conversation |
 | `GET` / `POST` | `/conversations` | List conversations / create one |
-| `GET` / `PATCH` / `DELETE` | `/conversations/{id}` | Messages / rename or change documents / delete |
+| `GET` / `PATCH` / `DELETE` | `/conversations/{id}` | Messages / change `title`, `document_ids`, `pinned`, `unread`, `archived`, `section` (`""` removes it) / delete |
 | `POST` | `/speech/transcribe` | Transcribe audio (any language) |
 | `GET` / `POST` | `/study/tests` | Your tests / new test: `{document_ids?, difficulty, num_questions}` |
 | `GET` / `DELETE` | `/study/tests/{id}` | A test with its attempt history / delete it |
