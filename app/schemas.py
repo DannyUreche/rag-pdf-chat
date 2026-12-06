@@ -142,6 +142,7 @@ class ConversationUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=200)
     document_ids: list[str] | None = None
     all_documents: bool = False  # True = caută din nou în toate documentele
+    pinned: bool | None = None
 
 
 class ConversationOut(BaseModel):
@@ -150,6 +151,7 @@ class ConversationOut(BaseModel):
     id: str
     title: str
     document_ids: list[str] | None = None
+    pinned: bool = False
     created_at: datetime
     updated_at: datetime
 

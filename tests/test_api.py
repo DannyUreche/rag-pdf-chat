@@ -164,6 +164,13 @@ async def test_full_flow(tmp_path, monkeypatch):
             raw = "".join([chunk async for chunk in s.aiter_text()])
         assert raw.startswith("event: conversation") and "event: sources" in raw and "event: done" in raw
 
+        # Conversațiile se pot fixa sus în listă
+        cid = (await c.post("/conversations", headers=h, json={"title": "De fixat"})).json()["id"]
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"pinned": True})
+        assert r.status_code == 200 and r.json()["pinned"] is True
+        listed = {x["id"]: x for x in (await c.get("/conversations", headers=h)).json()}
+        assert listed[cid]["pinned"] is True and all(x["pinned"] is False for k, x in listed.items() if k != cid)
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]

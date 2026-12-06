@@ -89,6 +89,8 @@ async def update_conversation(
         conv.document_ids = None
     elif req.document_ids is not None:
         conv.document_ids = await own_document_ids(db, current_user.id, req.document_ids)
+    if req.pinned is not None:
+        conv.pinned = req.pinned
     await db.commit()
     await db.refresh(conv)
     return conv
