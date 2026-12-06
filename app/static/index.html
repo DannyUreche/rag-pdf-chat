@@ -847,7 +847,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
             </button>
           </form>
-          <div class="hint"><kbd>Enter</kbd> trimite · <kbd>Shift</kbd>+<kbd>Enter</kbd> rând nou · 🎤 vorbește în orice limbă</div>
+          <div class="hint"><kbd>Enter</kbd> trimite · <kbd>Shift</kbd>+<kbd>Enter</kbd> rând nou · <kbd>/</kbd> scrie · <kbd>Ctrl</kbd>+<kbd>K</kbd> caută · 🎤 vorbește în orice limbă</div>
         </div>
       </div>
     </main>
@@ -2291,6 +2291,11 @@ $("vOpen").onclick = async () => {
     window.open(URL.createObjectURL(blob) + `#page=${viewer.page}`, "_blank", "noopener");
   } catch (err) { toast(err.message, "err"); }
 };
+document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the conversations, / jumps to the question box
+  if ($("app").classList.contains("hidden") || !$("study").classList.contains("hidden")) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setSideTab("chats"); $("convSearch").focus(); $("convSearch").select(); return; }
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); q.focus(); }
+});
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("picker").classList.contains("hidden")) closePicker();
