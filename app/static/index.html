@@ -361,7 +361,19 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .conv .cm .pd { flex: none; font: 600 8px var(--mono); color: #fff; background: #ef4444; padding: 1px 3px; border-radius: 3px; }
 .conv .cm .nm { overflow: hidden; text-overflow: ellipsis; }
 .conv .icon-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; width: 30px; height: 30px; }
-.conv:hover .icon-btn, .conv:focus-within .icon-btn { opacity: 1; }
+.conv:hover .icon-btn, .conv:focus-within .icon-btn, .conv.menu-open .icon-btn { opacity: 1; }
+.conv.menu-open { background: var(--surface-2); border-color: var(--border); }
+.conv .title-edit { width: 100%; font-size: 13.5px; font-weight: 500; padding: 1px 6px; }
+.conv-menu { position: fixed; z-index: 90; min-width: 220px; padding: 6px; border-radius: 14px; background: rgba(22,22,30,.97); border: 1px solid var(--border); box-shadow: 0 22px 50px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.02); backdrop-filter: blur(14px); animation: cmIn .16s var(--ease) both; transform-origin: top left; }
+@keyframes cmIn { from { opacity: 0; transform: scale(.96) translateY(-4px); } }
+.cm-item { display: flex; align-items: center; gap: 11px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px; background: none; color: var(--text); font-family: inherit; font-size: 13.5px; font-weight: 500; text-align: left; cursor: pointer; }
+.cm-item svg { flex: none; opacity: .8; }
+.cm-item span { flex: 1; }
+.cm-item kbd, .cm-item .cm-arrow { font: 500 11px var(--mono); color: var(--faint); font-style: normal; }
+.cm-item:hover, .cm-item:focus-visible { background: rgba(255,255,255,.07); outline: none; }
+.cm-item.danger { color: #f87171; }
+.cm-item.danger:hover, .cm-item.danger:focus-visible { background: rgba(239,68,68,.12); }
+.cm-sep { height: 1px; margin: 5px 6px; background: var(--border); }
 .empty-convs { text-align: center; color: var(--faint); font-size: 13.5px; padding: 34px 12px; line-height: 1.6; }
 .empty-convs .bub { width: 54px; height: 54px; margin: 0 auto 12px; border-radius: 18px 18px 18px 6px; background: linear-gradient(135deg, rgba(139,92,246,.35), rgba(34,211,238,.2)); border: 1px solid rgba(139,92,246,.4); display: grid; place-items: center; animation: floaty 3s ease-in-out infinite; }
 @keyframes floaty { 50% { transform: translateY(-6px) rotate(-4deg); } }
@@ -2124,7 +2136,7 @@ function renderConvs() {
     html += `<div class="conv ${currentConv?.id === c.id ? "active" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
       <div class="ct" title="${esc(c.title)}">${esc(c.title)}</div>
       <div class="cm">${sm.pdf ? '<span class="pd">PDF</span>' : "✦"}<span class="nm">${esc(sm.text)}</span><span>· ${timeAgo(c.updated_at)}</span></div>
-      <button class="icon-btn danger" data-del-conv title="Șterge conversația" aria-label="Șterge conversația"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
+      <button class="icon-btn" data-conv-menu title="Opțiuni" aria-label="Opțiuni pentru conversație" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     </div>`;
   });
   box.innerHTML = html;
@@ -2133,18 +2145,59 @@ $("convSearch").addEventListener("input", renderConvs);
 $("convs").addEventListener("click", async (e) => {
   const item = e.target.closest("[data-conv]"); if (!item) return;
   const id = item.dataset.conv;
-  if (e.target.closest("[data-del-conv]")) {
-    if (!confirm("Ștergi conversația? Mesajele ei se pierd definitiv.")) return;
-    try {
-      await api("/conversations/" + id, { method: "DELETE" });
-      convs = convs.filter((c) => c.id !== id);
-      if (currentConv?.id === id) { currentConv = null; selected.clear(); renderDocs(); resetChat(); } else renderConvs();
-      toast("Conversație ștearsă.");
-    } catch (err) { toast(err.message, "err"); }
-    return;
-  }
+  const mb = e.target.closest("[data-conv-menu]");
+  if (mb) { e.stopPropagation(); convMenu.id === id && convMenu.el ? closeConvMenu() : openConvMenu(id, mb); return; }
   openConv(id);
 });
+async function deleteConv(id) {
+  if (!confirm("Ștergi conversația? Mesajele ei se pierd definitiv.")) return;
+  try {
+    await api("/conversations/" + id, { method: "DELETE" });
+    convs = convs.filter((c) => c.id !== id);
+    if (currentConv?.id === id) { currentConv = null; selected.clear(); renderDocs(); resetChat(); } else renderConvs();
+    toast("Conversație ștearsă.");
+  } catch (err) { toast(err.message, "err"); }
+}
+const IC = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
+function convActions(c) { // the entries of a conversation's ⋯ menu, top to bottom
+  return [
+    { k: "rename", key: "R", label: "Redenumește", icon: IC('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'),
+      run: () => { const el = document.querySelector(`[data-conv="${CSS.escape(c.id)}"] .ct`); if (el) editTitle(el, c.id); } },
+    { sep: true },
+    { k: "delete", key: "D", label: "Șterge", danger: true, icon: IC('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'), run: () => deleteConv(c.id) },
+  ];
+}
+const convMenu = { el: null, id: null, btn: null };
+function closeConvMenu(refocus) {
+  if (!convMenu.el) return;
+  convMenu.el.remove(); convMenu.btn?.closest(".conv")?.classList.remove("menu-open");
+  if (refocus) convMenu.btn?.focus();
+  convMenu.el = convMenu.id = convMenu.btn = null;
+}
+function openConvMenu(id, btn) {
+  closeConvMenu(); const c = convs.find((x) => x.id === id); if (!c) return;
+  const acts = convActions(c), m = document.createElement("div");
+  m.className = "conv-menu"; m.setAttribute("role", "menu");
+  m.innerHTML = acts.map((a, i) => a.sep ? '<div class="cm-sep" role="separator"></div>'
+    : `<button type="button" role="menuitem" class="cm-item${a.danger ? " danger" : ""}" data-i="${i}">${a.icon}<span>${a.label}</span>${a.sub ? '<i class="cm-arrow">›</i>' : `<kbd>${a.key}</kbd>`}</button>`).join("");
+  document.body.appendChild(m);
+  const r = btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
+  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - 6)) + "px";
+  m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 4)) + "px";
+  Object.assign(convMenu, { el: m, id, btn }); btn.closest(".conv").classList.add("menu-open");
+  const run = (a) => { if (!a || a.sep) return; closeConvMenu(); a.run(); };
+  m.onclick = (e) => { const b = e.target.closest("[data-i]"); if (b) run(acts[+b.dataset.i]); };
+  m.onkeydown = (e) => {
+    const items = [...m.querySelectorAll(".cm-item")], at = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); closeConvMenu(true); }
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
+    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { const a = acts.find((x) => x.key === e.key.toUpperCase()); if (a) { e.preventDefault(); run(a); } }
+    e.stopPropagation();
+  };
+  m.querySelector(".cm-item").focus();
+}
+document.addEventListener("pointerdown", (e) => { if (convMenu.el && !convMenu.el.contains(e.target) && !e.target.closest("[data-conv-menu]")) closeConvMenu(); }, true);
+addEventListener("resize", () => closeConvMenu()); $("convs").addEventListener("scroll", () => closeConvMenu());
 $("convs").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-conv]")) { e.preventDefault(); openConv(e.target.dataset.conv); } });
 
 async function openConv(id) {
