@@ -356,6 +356,25 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .proj-switch .pj-n { flex: none; font: 600 10.5px var(--mono); color: var(--muted); padding: 2px 7px; border-radius: 99px; background: rgba(255,255,255,.07); }
 .proj-switch .pj-arrow { font-style: normal; color: var(--faint); transition: transform .2s; }
 .proj-switch.open .pj-arrow { transform: rotate(180deg); }
+.proj-row { display: flex; gap: 6px; align-items: stretch; }
+.proj-row .proj-switch { flex: 1; min-width: 0; }
+.proj-gear { width: auto; height: auto; aspect-ratio: 1; flex: none; border: 1px solid var(--border); border-radius: 13px; background: var(--surface); }
+.proj-gear:hover { border-color: rgba(139,92,246,.5); color: var(--text); }
+.proj-gear[hidden] { display: none; }
+.pm-card { width: min(600px, 100%); }
+.pm-body { overflow-y: auto; min-height: 0; display: flex; flex-direction: column; gap: 14px; margin: 0 -6px; padding: 2px 6px; }
+.pm-field { display: flex; flex-direction: column; gap: 6px; }
+.pm-field > span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.pm-field > span i { font-style: normal; font-weight: 400; color: var(--faint); margin-left: 4px; }
+.pm-field input, .pm-field textarea { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font-family: inherit; font-size: 14px; outline: none; resize: vertical; transition: border-color .2s, box-shadow .2s; }
+.pm-field input:focus, .pm-field textarea:focus { border-color: rgba(139,92,246,.6); box-shadow: 0 0 0 3px rgba(139,92,246,.15); }
+.pm-docs { max-height: 220px; }
+.pm-empty { padding: 14px; border: 1px dashed var(--border); border-radius: 12px; color: var(--faint); font-size: 13px; text-align: center; }
+.pm-actions { align-items: center; }
+.pm-gap { flex: 1; }
+.pm-del { color: #f87171; }
+.pm-del:hover { background: rgba(239,68,68,.12); border-color: rgba(239,68,68,.35); }
+@media (max-width: 560px) { .pm-actions { flex-wrap: wrap; } .pm-del { order: 3; width: 100%; } .pm-gap { display: none; } .pm-actions .btn:not(.pm-del) { flex: 1; } }
 .cm-head { padding: 6px 10px 3px; font: 600 9.5px var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--faint); }
 .proj-menu { max-height: min(420px, 70vh); overflow-y: auto; }
 .conv-search { position: relative; }
@@ -850,7 +869,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
       <div class="side-panel hidden" id="panelChats">
         <button class="btn btn-primary new-chat" id="uploadSide" data-upload title="Încarcă unul sau mai multe PDF-uri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF nou</button>
         <button class="btn btn-primary new-chat" id="newChatSide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă</button>
-        <button type="button" class="proj-switch" id="projSwitch" aria-haspopup="menu"></button>
+        <div class="proj-row"><button type="button" class="proj-switch" id="projSwitch" aria-haspopup="menu"></button><button type="button" class="icon-btn proj-gear" id="projGear" hidden title="Setările proiectului" aria-label="Setările proiectului"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button></div>
         <div class="conv-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="convSearch" type="search" placeholder="Caută în conversații…" aria-label="Caută în conversații"></div>
         <div class="convs" id="convs"></div>
       </div>
@@ -942,6 +961,20 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
     <div class="pick-list" id="pickList"></div>
     <div class="modal-actions"><button class="btn btn-ghost" id="pickCancel" type="button">Renunță</button><button class="btn btn-primary" id="pickGo" type="button">Începe conversația</button></div>
   </div>
+</div>
+
+<div class="modal hidden" id="projModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <form class="modal-card glass pm-card" id="pmForm" novalidate>
+    <h3 id="pmTitle">Setările <em>proiectului</em></h3>
+    <p>Un proiect ține la un loc PDF-urile și conversațiile despre același subiect. Conversațiile noi din proiect caută doar în PDF-urile lui.</p>
+    <div class="pm-body">
+      <label class="pm-field"><span>Nume</span><input id="pmName" maxlength="80" autocomplete="off"></label>
+      <label class="pm-field"><span>Descriere <i>opțional</i></span><input id="pmDesc" maxlength="300" autocomplete="off" placeholder="Pe scurt, despre ce e proiectul"></label>
+      <label class="pm-field"><span>Instrucțiuni pentru Lumen <i>opțional</i></span><textarea id="pmInstr" rows="4" maxlength="4000" placeholder="De exemplu: Răspunde în engleză. Explică termenii tehnici pe înțelesul unui student de anul I."></textarea></label>
+      <div class="pm-field"><span>PDF-urile proiectului <i id="pmCount"></i></span><div class="pick-list pm-docs" id="pmDocs"></div></div>
+    </div>
+    <div class="modal-actions pm-actions"><button type="button" class="btn btn-ghost pm-del" id="pmDelete">Șterge proiectul</button><span class="pm-gap"></span><button type="button" class="btn btn-ghost" id="pmCancel">Renunță</button><button type="submit" class="btn btn-primary" id="pmSave">Salvează</button></div>
+  </form>
 </div>
 
 <script>
@@ -2183,8 +2216,61 @@ function renderProjBar() {
   b.innerHTML = `<span class="pj-ic">${IC(p ? '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>' : '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}</span>
     <span class="pj-tx"><small>${p ? "Proiect" : "Proiecte"}</small><b>${esc(p ? p.name : "Toate conversațiile")}</b></span>
     ${p ? `<span class="pj-n">${n ? n + " PDF" : "fără PDF"}</span>` : projects.length ? `<span class="pj-n">${projects.length}</span>` : ""}<i class="pj-arrow">⌄</i>`;
-  b.title = p ? `Proiectul „${p.name}”. Click ca să schimbi proiectul.` : "Alege un proiect sau creează unul nou";
+  b.title = p ? `Proiectul „${p.name}”${p.description ? " · " + p.description : ""}. Click ca să schimbi proiectul.` : "Alege un proiect sau creează unul nou";
+  $("projGear").hidden = !p;
 }
+let pmId = null, pmPicked = new Set();
+function openProjSettings(id) {
+  const p = projectOf(id); if (!p) return;
+  closeProjMenu(); pmId = id; pmPicked = new Set(p.document_ids);
+  $("pmName").value = p.name; $("pmDesc").value = p.description || ""; $("pmInstr").value = p.instructions || "";
+  renderPmDocs(); $("projModal").classList.remove("hidden");
+  setTimeout(() => $("pmName").focus(), 50);
+}
+function renderPmDocs() {
+  const ready = docsCache.filter((d) => d.status === "completed");
+  const tick = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
+  $("pmCount").textContent = pmPicked.size ? `${pmPicked.size} din ${ready.length}` : "niciunul încă";
+  $("pmDocs").innerHTML = ready.length ? ready.map((d) => `<button type="button" class="pick ${pmPicked.has(d.id) ? "on" : ""}" data-pm="${esc(d.id)}"><span class="pf"><b>PDF</b></span><span class="pi"><b title="${esc(d.filename)}">${esc(d.filename)}</b><small>${d.num_pages === 1 ? "1 pagină" : fmt(d.num_pages) + " pagini"}</small></span>${tick}</button>`).join("")
+    : '<div class="pm-empty">Nu ai încă PDF-uri gata. Încarcă unul și apoi îl adaugi aici.</div>';
+}
+$("pmDocs").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-pm]"); if (!b) return;
+  const id = b.dataset.pm; pmPicked.has(id) ? pmPicked.delete(id) : pmPicked.add(id);
+  renderPmDocs(); $("pmDocs").querySelector(`[data-pm="${CSS.escape(id)}"]`)?.focus();
+});
+const closeProjSettings = () => { $("projModal").classList.add("hidden"); pmId = null; };
+$("pmCancel").onclick = closeProjSettings;
+$("projModal").addEventListener("click", (e) => { if (e.target.id === "projModal") closeProjSettings(); });
+$("projModal").addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeProjSettings(); $("projGear").focus(); } });
+$("pmForm").onsubmit = async (e) => {
+  e.preventDefault(); if (!pmId) return;
+  const name = $("pmName").value.trim();
+  if (!name) { toast("Proiectul are nevoie de un nume.", "err"); $("pmName").focus(); return; }
+  $("pmSave").disabled = true;
+  try {
+    const body = { name, description: $("pmDesc").value.trim(), instructions: $("pmInstr").value.trim(), document_ids: [...pmPicked] };
+    const p = await (await api("/projects/" + pmId, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    projects = projects.map((x) => (x.id === p.id ? p : x)).sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    if (p.id === activeProject && !currentConv && !busy) { selected.clear(); projectDocs().forEach((d) => selected.add(d)); renderDocs(); resetChat(); }
+    renderProjBar(); renderConvs(); closeProjSettings(); toast(`Proiectul „${p.name}” a fost salvat.`);
+  } catch (err) { toast(err.message, "err"); }
+  finally { $("pmSave").disabled = false; }
+};
+$("pmDelete").onclick = async () => {
+  const p = projectOf(pmId); if (!p) return;
+  if (!confirm(`Ștergi proiectul „${p.name}”? Conversațiile lui rămân, doar ies din proiect.`)) return;
+  try {
+    await api("/projects/" + p.id, { method: "DELETE" });
+    projects = projects.filter((x) => x.id !== p.id);
+    convs = convs.map((c) => (c.project_id === p.id ? { ...c, project_id: null } : c));
+    if (currentConv?.project_id === p.id) currentConv = { ...currentConv, project_id: null };
+    closeProjSettings();
+    if (activeProject === p.id) setProject(null); else { renderProjBar(); renderConvs(); }
+    toast(`Proiectul „${p.name}” a fost șters.`);
+  } catch (err) { toast(err.message, "err"); }
+};
+$("projGear").onclick = () => openProjSettings(activeProject);
 async function createProject(name) {
   name = name.trim().slice(0, 80); if (!name) return null;
   try {
@@ -2223,7 +2309,7 @@ function openProjMenu() {
     else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
     else if (e.key === "Enter" && e.target.matches(".cm-input input")) {
       e.preventDefault(); const p = await createProject(e.target.value);
-      if (p) { closeProjMenu(); setProject(p.id); }
+      if (p) { closeProjMenu(); setProject(p.id); openProjSettings(p.id); } // straight to choosing its PDFs
     }
     e.stopPropagation();
   };
