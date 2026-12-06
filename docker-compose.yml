@@ -62,6 +62,13 @@ services:
       - "host.docker.internal:host-gateway"
     volumes:
       - uploads:/data/uploads
+    # Sănătos = API-ul răspunde la /health și ajunge la baza de date
+    healthcheck:
+      test: ["CMD", "python", "-c", "import json, urllib.request as u; exit(json.load(u.urlopen('http://localhost:8000/health', timeout=4))['status'] != 'ok')"]
+      interval: 10s
+      timeout: 6s
+      start_period: 40s
+      retries: 5
     depends_on:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -90,7 +97,7 @@ services:
     restart: unless-stopped
     command: tunnel --no-autoupdate --url http://api:8000
     depends_on:
-      api: { condition: service_started }
+      api: { condition: service_healthy }  # linkul apare doar când aplicația chiar răspunde
 
 volumes:
   postgres_data:
