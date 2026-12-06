@@ -145,6 +145,7 @@ class ConversationUpdate(BaseModel):
     pinned: bool | None = None
     unread: bool | None = None
     archived: bool | None = None
+    section: str | None = Field(default=None, max_length=60)  # "" = scoate din secțiune
 
 
 class ConversationOut(BaseModel):
@@ -156,6 +157,7 @@ class ConversationOut(BaseModel):
     pinned: bool = False
     unread: bool = False
     archived: bool = False
+    section: str | None = None
     created_at: datetime
     updated_at: datetime
 

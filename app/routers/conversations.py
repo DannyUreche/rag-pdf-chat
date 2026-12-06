@@ -97,6 +97,8 @@ async def update_conversation(
         conv.archived = req.archived
         if req.archived:
             conv.pinned = False  # o conversație arhivată nu mai stă fixată sus
+    if req.section is not None:
+        conv.section = req.section.strip() or None
     await db.commit()
     await db.refresh(conv)
     return conv

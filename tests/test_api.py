@@ -180,6 +180,14 @@ async def test_full_flow(tmp_path, monkeypatch):
         r = await c.patch(f"/conversations/{cid}", headers=h, json={"archived": True})
         assert r.json()["archived"] is True and r.json()["pinned"] is False
 
+        # Secțiuni: un nume le grupează, un șir gol o scoate din secțiune
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"section": "  Licență  "})
+        assert r.json()["section"] == "Licență"
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"title": "Alt titlu"})
+        assert r.json()["section"] == "Licență"
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"section": ""})
+        assert r.json()["section"] is None
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]

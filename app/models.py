@@ -104,6 +104,7 @@ class Conversation(Base):
     pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     unread: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    section: Mapped[str | None] = mapped_column(String(60), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 
