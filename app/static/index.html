@@ -2304,10 +2304,7 @@ function openProjMenu() {
     + projects.map((p) => `<button type="button" role="menuitem" class="cm-item" data-proj="${esc(p.id)}">${p.id === activeProject ? tick : IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(p.name)}</span><kbd>${count(p.id)}</kbd></button>`).join("")
     + `<div class="cm-sep" role="separator"></div><div class="cm-input"><input maxlength="80" placeholder="Proiect nou…" aria-label="Numele proiectului nou"><kbd>↵</kbd></div>`;
   document.body.appendChild(m); projMenu.el = m; btn.classList.add("open");
-  const r = btn.getBoundingClientRect();
-  m.style.minWidth = r.width + "px";
-  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px";
-  m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
+  m.style.minWidth = btn.getBoundingClientRect().width + "px"; placeProjMenu();
   m.onclick = (e) => { const b = e.target.closest("[data-proj]"); if (b) { closeProjMenu(); setProject(b.dataset.proj); } };
   m.onkeydown = async (e) => {
     const items = [...m.querySelectorAll(".cm-item, .cm-input input")], at = items.indexOf(document.activeElement);
@@ -2321,9 +2318,16 @@ function openProjMenu() {
   };
   (m.querySelector(`[data-proj="${CSS.escape(activeProject || "")}"]`) || m.querySelector(".cm-item")).focus();
 }
+function placeProjMenu() { // under the switch, kept inside the screen
+  const m = projMenu.el; if (!m) return;
+  const r = $("projSwitch").getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(innerWidth - m.offsetWidth - 8, r.left)) + "px";
+  m.style.top = Math.max(8, Math.min(innerHeight - m.offsetHeight - 8, r.bottom + 6)) + "px";
+}
+document.addEventListener("scroll", placeProjMenu, { capture: true, passive: true });
 $("projSwitch").onclick = openProjMenu;
 document.addEventListener("pointerdown", (e) => { if (projMenu.el && !projMenu.el.contains(e.target) && !e.target.closest("#projSwitch")) closeProjMenu(); }, true);
-addEventListener("resize", () => closeProjMenu());
+addEventListener("resize", placeProjMenu);
 const convMenu = { el: null, id: null, btn: null };
 function convRow(c, i) {
   const sm = docSummary(c.document_ids);
