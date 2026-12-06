@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, field_validator
 
 
 # --- User ---
@@ -133,6 +133,37 @@ class TranscriptionResponse(BaseModel):
 
 
 # --- Conversații salvate ---
+class ProjectCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str | None = Field(default=None, max_length=300)
+    instructions: str | None = Field(default=None, max_length=4000)
+    document_ids: list[str] | None = None
+
+
+class ProjectUpdate(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=80)
+    description: str | None = Field(default=None, max_length=300)  # "" = șterge
+    instructions: str | None = Field(default=None, max_length=4000)  # "" = șterge
+    document_ids: list[str] | None = None  # [] = niciun document
+
+
+class ProjectOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: str
+    name: str
+    description: str | None = None
+    instructions: str | None = None
+    document_ids: list[str] = []
+    created_at: datetime
+    updated_at: datetime
+
+    @field_validator("document_ids", mode="before")
+    @classmethod
+    def _none_is_empty(cls, v):
+        return v or []
+
+
 class ConversationCreate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
     document_ids: list[str] | None = None

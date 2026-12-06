@@ -90,6 +90,23 @@ class DocumentChunk(Base):
     )
 
 
+class Project(Base):
+    """Un proiect: un nume, PDF-urile lui și instrucțiuni proprii; conversațiile pot face parte din el."""
+
+    __tablename__ = "projects"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=_uuid)
+    owner_id: Mapped[str] = mapped_column(
+        String, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    description: Mapped[str | None] = mapped_column(String(300), nullable=True)
+    instructions: Mapped[str | None] = mapped_column(Text, nullable=True)
+    document_ids = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
+
+
 class Conversation(Base):
     """O conversație salvată. `document_ids` = documentele alese la început (None = toate)."""
 

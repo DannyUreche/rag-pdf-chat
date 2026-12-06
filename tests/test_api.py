@@ -188,6 +188,17 @@ async def test_full_flow(tmp_path, monkeypatch):
         r = await c.patch(f"/conversations/{cid}", headers=h, json={"section": ""})
         assert r.json()["section"] is None
 
+        # Proiecte: nume, PDF-uri proprii și instrucțiuni
+        r = await c.post("/projects", headers=h, json={"name": " Licență ", "document_ids": [doc_id], "instructions": "Răspunde scurt."})
+        assert r.status_code == 201
+        proj = r.json()
+        assert proj["name"] == "Licență" and proj["document_ids"] == [doc_id] and proj["instructions"] == "Răspunde scurt."
+        r = await c.post("/projects", headers=h, json={"name": "Străin", "document_ids": ["nu-exista"]})
+        assert r.status_code == 422
+        r = await c.patch(f"/projects/{proj['id']}", headers=h, json={"name": "Disertație", "document_ids": [], "instructions": ""})
+        assert r.json()["name"] == "Disertație" and r.json()["document_ids"] == [] and r.json()["instructions"] is None
+        assert [p["name"] for p in (await c.get("/projects", headers=h)).json()] == ["Disertație"]
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]
