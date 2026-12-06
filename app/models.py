@@ -102,6 +102,7 @@ class Conversation(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False, default="Conversație nouă")
     document_ids = mapped_column(JSON, nullable=True)
     pinned: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
+    unread: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 

@@ -171,6 +171,11 @@ async def test_full_flow(tmp_path, monkeypatch):
         listed = {x["id"]: x for x in (await c.get("/conversations", headers=h)).json()}
         assert listed[cid]["pinned"] is True and all(x["pinned"] is False for k, x in listed.items() if k != cid)
 
+        # ... și marca drept necitite, până le deschizi din nou
+        assert listed[cid]["unread"] is False
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"unread": True})
+        assert r.json()["unread"] is True and r.json()["pinned"] is True
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]
