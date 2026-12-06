@@ -1781,6 +1781,7 @@ async function showApp() {
   document.body.classList.add("in-app");
   setSideTab("docs"); // the app always opens on Documente
   await Promise.all([loadDocs(true), loadConvs(), loadProjects()]);
+  if (activeProject) { projectDocs().forEach((d) => selected.add(d)); renderDocs(); } // reopening inside a project
   resetChat();
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
@@ -2024,7 +2025,7 @@ async function ask(question) {
   try {
     const res = await api("/chat/stream", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(currentConv ? { question, conversation_id: currentConv.id } : { question, document_ids: selected.size ? [...selected] : null }),
+      body: JSON.stringify(currentConv ? { question, conversation_id: currentConv.id } : { question, document_ids: selected.size ? [...selected] : null, project_id: activeProject }),
     });
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
     while (true) {
@@ -2165,7 +2166,15 @@ async function loadProjects() {
 function setProject(id) { // which project the sidebar shows; null = every conversation
   activeProject = id || null;
   try { id ? localStorage.setItem("project", id) : localStorage.removeItem("project"); } catch (_) {}
+  if (activeProject && currentConv?.project_id !== activeProject && !busy) { // entering a project starts a fresh chat on its PDFs
+    currentConv = null; selected.clear(); projectDocs().forEach((d) => selected.add(d));
+    renderDocs(); resetChat();
+  }
   renderProjBar(); renderConvs();
+}
+function projectDocs(id = activeProject) { // the project's PDFs that are processed and still exist
+  const p = projectOf(id); if (!p) return [];
+  return p.document_ids.filter((d) => docsCache.some((x) => x.id === d && x.status === "completed"));
 }
 function renderProjBar() {
   const b = $("projSwitch"); if (!b) return;
@@ -2463,7 +2472,7 @@ function openPicker(mode) {
   const ready = docsCache.filter((d) => d.status === "completed");
   if (!ready.length) { toast("Încarcă mai întâi un PDF și așteaptă să apară „gata”.", "err"); setSideTab("docs"); return; }
   pickMode = mode;
-  picked = new Set(mode === "change" ? [...selected] : ready.length === 1 ? [ready[0].id] : []);
+  picked = new Set(mode === "change" ? [...selected] : projectDocs().length ? projectDocs() : ready.length === 1 ? [ready[0].id] : []);
   $("pickTitle").innerHTML = mode === "new" ? "Despre ce <em>vorbim</em>?" : "Schimbă <em>documentele</em>";
   $("pickSub").textContent = mode === "new" ? "Alege PDF-ul (sau mai multe) pentru conversația nouă. Răspunsurile vor veni doar din ele." : "Alege în ce documente caut de acum înainte în această conversație.";
   $("pickGo").textContent = mode === "new" ? "Începe conversația" : "Salvează";
