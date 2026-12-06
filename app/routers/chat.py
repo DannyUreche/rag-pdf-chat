@@ -4,13 +4,14 @@ from datetime import datetime, timezone
 from fastapi import APIRouter, Depends
 from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import rag
 from app.database import async_session_maker, get_db
 from app.embeddings import embed_query
-from app.models import ChatMessage, Conversation, User
-from app.routers.conversations import DEFAULT_TITLE, get_owned, own_document_ids
+from app.models import ChatMessage, Conversation, Project, User
+from app.routers.conversations import DEFAULT_TITLE, get_owned, own_document_ids, own_project_id
 from app.schemas import ChatRequest, ChatResponse, ChatTurn, ChunkResult, SearchRequest, SearchResponse
 from app.security import get_current_user
 
@@ -80,6 +81,7 @@ async def chat_stream(
             owner_id=current_user.id,
             title=_title_from(req.question),
             document_ids=await own_document_ids(db, current_user.id, req.document_ids),
+            project_id=await own_project_id(db, current_user.id, req.project_id),
         )
         db.add(conv)
         await db.commit()
@@ -88,8 +90,13 @@ async def chat_stream(
         conv.title = _title_from(req.question)
         await db.commit()
     conv_info = (
-        {"id": conv.id, "title": conv.title, "document_ids": conv.document_ids} if conv is not None else None
+        {"id": conv.id, "title": conv.title, "document_ids": conv.document_ids, "project_id": conv.project_id}
+        if conv is not None else None
     )
+    # Instrucțiunile proiectului din care face parte conversația
+    instructions = None
+    if conv is not None and conv.project_id:
+        instructions = await db.scalar(select(Project.instructions).where(Project.id == conv.project_id))
 
     sources = await _retrieve(db, current_user, req.question, req.top_k, doc_ids, include_intro=True)
 
@@ -102,7 +109,7 @@ async def chat_stream(
         source_dicts = [s.model_dump() for s in sources]
         yield sse("sources", source_dicts)
         parts = []
-        async for text in rag.stream_answer(req.question, sources, history):
+        async for text in rag.stream_answer(req.question, sources, history, instructions):
             parts.append(text)
             yield sse("token", text)
         if conv_info:

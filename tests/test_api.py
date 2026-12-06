@@ -211,6 +211,26 @@ async def test_full_flow(tmp_path, monkeypatch):
         assert listed[pc]["project_id"] is None and listed[cid]["project_id"] is None
         assert (await c.get("/projects", headers=h)).json() == []
 
+        # O conversație nouă dintr-un proiect primește instrucțiunile proiectului
+        from app import rag as rag_module
+        seen = {}
+
+        async def fake_llm(messages, system=rag_module.SYSTEM_PROMPT, json_mode=False):
+            seen["system"] = system
+            yield "ok"
+
+        real = (rag_module.llm_configured, rag_module._stream_llm)
+        monkeypatch.setattr(rag_module, "llm_configured", lambda: True)
+        monkeypatch.setattr(rag_module, "_stream_llm", fake_llm)
+        pid = (await c.post("/projects", headers=h, json={"name": "Pisici", "instructions": "Răspunde ca un pirat."})).json()["id"]
+        async with c.stream("POST", "/chat/stream", headers=h, json={"question": "pisicile", "project_id": pid}) as s:
+            raw = "".join([chunk async for chunk in s.aiter_text()])
+        conv_event = json.loads(raw.split("event: conversation\ndata: ")[1].split("\n")[0])
+        assert conv_event["project_id"] == pid
+        assert seen["system"].startswith(rag_module.SYSTEM_PROMPT) and seen["system"].endswith("Răspunde ca un pirat.")
+        monkeypatch.setattr(rag_module, "llm_configured", real[0])
+        monkeypatch.setattr(rag_module, "_stream_llm", real[1])
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]

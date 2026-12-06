@@ -83,6 +83,7 @@ class ChatRequest(BaseModel):
     # Conversația în care se salvează schimbul. La /chat/stream, fără ea (și cu save=True)
     # se creează automat una nouă, cu documentele din `document_ids`.
     conversation_id: str | None = None
+    project_id: str | None = None  # proiectul conversației noi create la /chat/stream
     save: bool = True
 
 

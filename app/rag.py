@@ -314,8 +314,20 @@ NO_SOURCES_MSG = "Nu am găsit fragmente relevante în documentele procesate."
 REFUSAL_MSG = "Modelul a refuzat să răspundă la această întrebare."
 
 
+def system_prompt(instructions: str | None = None) -> str:
+    """Promptul de sistem, cu instrucțiunile proiectului (dacă există) adăugate la final."""
+    if not instructions or not instructions.strip():
+        return SYSTEM_PROMPT
+    return (
+        SYSTEM_PROMPT
+        + "\n\nInstrucțiunile utilizatorului pentru acest proiect (respectă-le, cât timp nu te fac să "
+        "inventezi informații care nu sunt în fragmente):\n"
+        + instructions.strip()
+    )
+
+
 async def stream_answer(
-    question: str, sources: list[ChunkResult], history: list[ChatTurn]
+    question: str, sources: list[ChunkResult], history: list[ChatTurn], instructions: str | None = None
 ) -> AsyncIterator[str]:
     """Generează textul răspunsului bucată cu bucată."""
     if not sources:
@@ -326,7 +338,7 @@ async def stream_answer(
         return
 
     messages = build_messages(question, sources, history)
-    async for text in _stream_llm(messages):
+    async for text in _stream_llm(messages, system_prompt(instructions)):
         yield text
 
 
