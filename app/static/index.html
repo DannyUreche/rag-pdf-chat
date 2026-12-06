@@ -247,6 +247,8 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .orb::after { content: ""; position: absolute; inset: -14px; border-radius: 50%; border: 1px solid rgba(139,92,246,.35); animation: ring 3s ease-out infinite; }
 .chat.holo-mini .orb { width: 58px; height: 58px; margin: 34px auto 46px; box-shadow: 0 0 40px rgba(139,92,246,.6), 0 0 90px rgba(34,211,238,.22); }
 .chat.holo-mini .orb::after { inset: -9px; }
+.chat.holo-on .messages { touch-action: pan-y pinch-zoom; }
+.chat.holo-drag, .chat.holo-drag * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
 @keyframes float { 50% { transform: translateY(-8px); } }
 @keyframes ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
 .welcome h2 { font-size: clamp(30px, 3.6vw, 44px); letter-spacing: -.035em; font-weight: 700; margin: 0 0 8px; color: #fff; text-shadow: 0 2px 18px rgba(7,7,13,.95), 0 0 2px rgba(7,7,13,.9); }
@@ -1347,6 +1349,9 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
   let MODELS = null, HMAX = 520, WMAX = 190, W = 0, H = 0, top0 = 0, bot0 = 0, cl = 0, cr = 0, by = 0, SX = [0, 0], ORB = [0, 0, 40], veils = [];
   let clock = 0, last = performance.now(), measuredAt = -1e9, drawnAt = 0, away = true, PTR = null, SCAN = null;
   const look = [0, 0], lookP = [0, 0], BB = [null, null], vis = [0, 0];
+  // turning on the projector: each hologram spins all the way round; a drag turns it by hand and a flick keeps it spinning that way
+  const BASE = .45, ang = [.36, -.36], dir = [1, -1], vel = [BASE, -BASE];
+  let drag = null;
   const sparks = [0, 1].map((s) => { const r = rng(50 + s); return Array.from({ length: 80 }, () => ({ a: r() * TAU, rr: .7 + r() * .6, w: (r() - .5) * .5, h: r() * 1.5 - .75, x: 0, y: 0, vx: 0, vy: 0, set: false })); });
 
   function build() {
@@ -1458,7 +1463,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     const dt = Math.min(.05, (now - last) / 1000); last = now;
     const welcome = $("messages").querySelector(".welcome"), inApp = !$("app").classList.contains("hidden");
     if (!welcome || !inApp) away = true;
-    if (!welcome || !inApp || document.hidden) { c.classList.remove("on"); return; }
+    if (!welcome || !inApp || document.hidden) { c.classList.remove("on"); box.classList.remove("holo-on"); return; }
     if (!MODELS) build();
     if (away) { // a fresh welcome screen always starts again with the idea
       away = false; clock = reduceMotion ? 8 : 0; BB[0] = BB[1] = null; vis[0] = vis[1] = 0; measuredAt = -1e9;
@@ -1466,8 +1471,8 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     }
     if (now - measuredAt > 400) { measure(); measuredAt = now; } else if (mini) placeMini(); // the orb moves when the page scrolls
     if (!reduceMotion) clock += dt;
-    const show = mini ? K >= .15 : K >= .5; c.classList.toggle("on", show);
-    if (!show || (reduceMotion && now - drawnAt < 500) || (mini && now - drawnAt < 28)) return; // small screens: about 30 frames a second
+    const show = mini ? K >= .15 : K >= .5; c.classList.toggle("on", show); box.classList.toggle("holo-on", show);
+    if (!show || (!drag && ((reduceMotion && now - drawnAt < 500) || (mini && now - drawnAt < 28)))) return; // small screens: about 30 frames a second
     const step = Math.min(.05, (now - drawnAt) / 1000); drawnAt = now;
     LW = clamp(K * 1.15, .5, 1);
     const sec = reduceMotion ? 0 : now / 1000, mt = sec * SLOW;
@@ -1490,10 +1495,13 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
       else if (u < a0 + REV) { const e = sm((u - a0) / REV); line = colTop = lerp(bot, top, e); f = e; cut = true; ba = Math.min(1, e * 6, (1 - e) * 6); }
       else if (u >= b0) { const e = sm((u - b0) / DRAIN); line = colTop = lerp(top, bot, e); f = 1 - e; cut = true; ba = Math.min(1, e * 6, (1 - e) * 6); }
       vis[s] += (f - vis[s]) * Math.min(1, step * 4);
-      const mine = real && (s ? real[0] >= W / 2 : real[0] < W / 2), kk = Math.min(1, step * 2);
+      const mine = real && !drag && (s ? real[0] >= W / 2 : real[0] < W / 2), kk = Math.min(1, step * 2);
       look[s] += ((mine ? clamp((real[0] - X) / 260, -1, 1) * .8 : 0) - look[s]) * kk;
       lookP[s] += ((mine ? clamp((real[1] - Y) / 380, -1, 1) * .25 : 0) - lookP[s]) * kk;
-      const yaw = (m.spin ? mt * m.ws + s * 1.3 : (s ? -.36 : .36) + .28 * Math.sin(sec * .15 + s * 2.2)) + look[s] + (m.face || 0);
+      if (!(drag && drag.s === s)) { // after a flick the speed settles back to the calm spin, in the direction of the last drag
+        const base = reduceMotion ? 0 : dir[s] * BASE; vel[s] += (base - vel[s]) * (1 - Math.exp(-step / 1.6)); ang[s] += vel[s] * step;
+      }
+      const yaw = ang[s] + look[s] + (m.face || 0);
       halo(X, (top + by) / 2, (by - top) * .7, .05, C.deep);
       pad(s, X, colTop, Math.max(100 * K * .8, m.ex.w * K * .75), sec, col, vis[s], ba);
       if (f > 0) {
@@ -1512,9 +1520,40 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
     veil(); scanlines(sec);
     ctx.globalCompositeOperation = "source-over";
   }
-  box.addEventListener("pointermove", (e) => { const r = box.getBoundingClientRect(); PTR = { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; });
-  box.addEventListener("pointerleave", () => { PTR = null; });
-  window.__holo = { seek: (t) => { clock = t; }, ptr: (x, y) => { PTR = x == null ? null : { x, y, t: performance.now() }; } };
+  const at = (e) => { const r = box.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  function hitSide(p) { // which hologram is under the pointer (text and buttons keep their own clicks)
+    if (!c.classList.contains("on")) return -1;
+    for (const [x, y, w, h] of veils) if (p[0] > x - 4 && p[0] < x + w + 4 && p[1] > y - 4 && p[1] < y + h + 4) return -1;
+    const m = Math.max(14, 30 * K);
+    for (let s = 0; s < 2; s++) { const b = BB[s]; if (b && vis[s] > .3 && p[0] > b[0] - m && p[0] < b[2] + m && p[1] > b[1] - m && p[1] < by + 20 * K + 10) return s; }
+    return -1;
+  }
+  box.addEventListener("pointerdown", (e) => {
+    if (e.button > 0 || drag) return;
+    const p = at(e), s = hitSide(p); if (s < 0) return;
+    drag = { s, id: e.pointerId, x: p[0], t: performance.now(), v: 0, sign: dir[s] };
+    try { box.setPointerCapture(e.pointerId); } catch {}
+    box.classList.add("holo-drag"); e.preventDefault();
+  });
+  box.addEventListener("pointermove", (e) => {
+    const p = at(e), now = performance.now(); PTR = { x: p[0], y: p[1], t: now };
+    if (drag && e.pointerId === drag.id) { // the hologram follows the hand, whichever way it goes
+      const dx = p[0] - drag.x, da = dx / (120 * Math.max(K, .35)), dts = Math.max(.008, (now - drag.t) / 1000);
+      ang[drag.s] += da; vel[drag.s] = da / dts; drag.v = drag.v * .5 + vel[drag.s] * .5;
+      if (dx) drag.sign = Math.sign(dx);
+      drag.x = p[0]; drag.t = now;
+    } else if (e.pointerType === "mouse") box.style.cursor = hitSide(p) >= 0 ? "grab" : "";
+  });
+  const release = (e) => {
+    if (!drag || e.pointerId !== drag.id) return;
+    const s = drag.s, v = performance.now() - drag.t < 150 && Math.abs(drag.v) > .6 ? drag.v : 0; // a flick keeps its speed, a slow release just sets the direction
+    dir[s] = drag.sign; vel[s] = v ? dir[s] * clamp(Math.abs(v) * 1.2, 2.2, 8) : dir[s] * BASE; // a flick always spins visibly faster for a few seconds
+    drag = null; box.classList.remove("holo-drag");
+  };
+  box.addEventListener("pointerup", release);
+  box.addEventListener("pointercancel", release);
+  box.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse" && !drag) PTR = null; });
+  window.__holo = { seek: (t) => { clock = t; }, ptr: (x, y) => { PTR = x == null ? null : { x, y, t: performance.now() }; }, spin: () => ({ ang: ang.slice(), vel: vel.slice(), dir: dir.slice(), bb: BB.map((b) => b && b.map(Math.round)), drag: !!drag }) };
   (document.fonts?.ready || Promise.resolve()).then(() => requestAnimationFrame(frame));
 })();
 
