@@ -345,6 +345,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .side-panel { display: flex; flex-direction: column; gap: 14px; min-height: 0; flex: 1; animation: panelIn .35s var(--ease); }
 @keyframes panelIn { from { opacity: 0; transform: translateY(6px); } }
 .new-chat { width: 100%; padding: 12px; font-size: 14px; justify-content: center; }
+#uploadSide + .new-chat { margin-top: -4px; }
 .conv-search { position: relative; }
 .conv-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
 .conv-search input { width: 100%; padding: 10px 12px 10px 36px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; outline: none; transition: border-color .2s; }
@@ -835,6 +836,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
         <button type="button" role="tab" aria-selected="false" data-tab="docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg>Documente <span class="badge" id="docBadge"></span></button>
       </div>
       <div class="side-panel" id="panelChats">
+        <button class="btn btn-primary new-chat" id="uploadSide" data-upload title="Încarcă unul sau mai multe PDF-uri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF nou</button>
         <button class="btn btn-primary new-chat" id="newChatSide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă</button>
         <div class="conv-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="convSearch" type="search" placeholder="Caută în conversații…" aria-label="Caută în conversații"></div>
         <div class="convs" id="convs"></div>
