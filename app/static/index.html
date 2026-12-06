@@ -363,6 +363,9 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .conv .icon-btn { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); opacity: 0; width: 30px; height: 30px; }
 .conv:hover .icon-btn, .conv:focus-within .icon-btn, .conv.menu-open .icon-btn { opacity: 1; }
 .conv.menu-open { background: var(--surface-2); border-color: var(--border); }
+.conv.unread .ct { font-weight: 700; color: #fff; }
+.conv.unread::after { content: ""; position: absolute; right: 16px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: linear-gradient(135deg, #a78bfa, #22d3ee); box-shadow: 0 0 10px rgba(139,92,246,.9); transition: opacity .2s; }
+.conv.unread:hover::after, .conv.unread:focus-within::after, .conv.unread.menu-open::after { opacity: 0; }
 .conv .ct .pin { color: #a78bfa; margin-right: 6px; vertical-align: -1px; }
 .conv .title-edit { width: 100%; font-size: 13.5px; font-weight: 500; padding: 1px 6px; }
 .conv-menu { position: fixed; z-index: 90; min-width: 220px; padding: 6px; border-radius: 14px; background: rgba(22,22,30,.97); border: 1px solid var(--border); box-shadow: 0 22px 50px -12px rgba(0,0,0,.75), 0 0 0 1px rgba(255,255,255,.02); backdrop-filter: blur(14px); animation: cmIn .16s var(--ease) both; transform-origin: top left; }
@@ -2135,7 +2138,7 @@ function renderConvs() {
     const g = c.pinned ? "Fixate" : dayGroup(c.updated_at);
     if (g !== last) { html += `<div class="conv-group">${g}</div>`; last = g; }
     const sm = docSummary(c.document_ids);
-    html += `<div class="conv ${currentConv?.id === c.id ? "active" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
+    html += `<div class="conv ${currentConv?.id === c.id ? "active" : ""}${c.unread ? " unread" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
       <div class="ct" title="${esc(c.title)}">${c.pinned ? '<svg class="pin" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-label="Fixată"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>' : ""}${esc(c.title)}</div>
       <div class="cm">${sm.pdf ? '<span class="pd">PDF</span>' : "✦"}<span class="nm">${esc(sm.text)}</span><span>· ${timeAgo(c.updated_at)}</span></div>
       <button class="icon-btn" data-conv-menu title="Opțiuni" aria-label="Opțiuni pentru conversație" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
@@ -2163,6 +2166,8 @@ async function deleteConv(id) {
 const IC = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 function convActions(c) { // the entries of a conversation's ⋯ menu, top to bottom
   return [
+    { k: "unread", key: "U", label: c.unread ? "Marchează ca citită" : "Marchează ca necitită", icon: IC(c.unread ? '<path d="M20 6L9 17l-5-5"/>' : '<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9"/>'),
+      run: () => patchConv(c.id, { unread: !c.unread }) },
     { k: "pin", key: "P", label: c.pinned ? "Anulează fixarea" : "Fixează", icon: IC('<path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5M8 12l-4-4 2-2 5 1 4-4"/>'),
       run: () => patchConv(c.id, { pinned: !c.pinned }, c.pinned ? "Conversația nu mai e fixată." : "Conversație fixată sus în listă.") },
     { k: "rename", key: "R", label: "Redenumește", icon: IC('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'),
@@ -2209,6 +2214,7 @@ async function openConv(id) {
   try {
     const c = await (await api("/conversations/" + id)).json();
     currentConv = c;
+    if (c.unread) { c.unread = false; patchConv(id, { unread: false }); } // opening it means you've read it
     selected.clear(); (c.document_ids || []).forEach((d) => { if (docName(d)) selected.add(d); });
     renderDocs();
     $("messages").innerHTML = "";
