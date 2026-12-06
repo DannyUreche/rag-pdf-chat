@@ -19,6 +19,7 @@ SCHEMA_UPGRADES = [
     "ALTER TABLE document_chunks ADD COLUMN IF NOT EXISTS page_number INTEGER",
     "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS pinned BOOLEAN NOT NULL DEFAULT false",
     "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS unread BOOLEAN NOT NULL DEFAULT false",
+    "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT false",
     "CREATE INDEX IF NOT EXISTS ix_documents_owner_id ON documents (owner_id)",
     "CREATE INDEX IF NOT EXISTS ix_document_chunks_document_id ON document_chunks (document_id)",
     "CREATE INDEX IF NOT EXISTS ix_document_chunks_embedding_hnsw ON document_chunks "

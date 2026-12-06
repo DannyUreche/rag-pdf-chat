@@ -144,6 +144,7 @@ class ConversationUpdate(BaseModel):
     all_documents: bool = False  # True = caută din nou în toate documentele
     pinned: bool | None = None
     unread: bool | None = None
+    archived: bool | None = None
 
 
 class ConversationOut(BaseModel):
@@ -154,6 +155,7 @@ class ConversationOut(BaseModel):
     document_ids: list[str] | None = None
     pinned: bool = False
     unread: bool = False
+    archived: bool = False
     created_at: datetime
     updated_at: datetime
 

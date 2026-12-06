@@ -93,6 +93,10 @@ async def update_conversation(
         conv.pinned = req.pinned
     if req.unread is not None:
         conv.unread = req.unread
+    if req.archived is not None:
+        conv.archived = req.archived
+        if req.archived:
+            conv.pinned = False  # o conversație arhivată nu mai stă fixată sus
     await db.commit()
     await db.refresh(conv)
     return conv

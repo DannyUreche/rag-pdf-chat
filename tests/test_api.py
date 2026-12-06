@@ -176,6 +176,10 @@ async def test_full_flow(tmp_path, monkeypatch):
         r = await c.patch(f"/conversations/{cid}", headers=h, json={"unread": True})
         assert r.json()["unread"] is True and r.json()["pinned"] is True
 
+        # Arhivarea o scoate și din cele fixate
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"archived": True})
+        assert r.json()["archived"] is True and r.json()["pinned"] is False
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]
