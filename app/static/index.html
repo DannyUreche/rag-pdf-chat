@@ -383,6 +383,9 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .ch-change { border: 1px dashed var(--border-strong); background: none; color: #c4b5fd; font: inherit; font-size: 12px; padding: 4px 9px; border-radius: 8px; cursor: pointer; transition: .2s; }
 .ch-change:hover { border-color: rgba(139,92,246,.7); color: #fff; }
 .ch-export { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--border-strong); background: rgba(255,255,255,.04); color: var(--muted); font: inherit; font-size: 12px; padding: 4px 10px; border-radius: 8px; cursor: pointer; transition: .2s; margin-left: 4px; }
+.ch-name { cursor: text; border-radius: 6px; padding: 1px 4px; margin: -1px -4px; transition: background .2s; }
+.ch-name:hover, .ch-name:focus-visible { background: rgba(255,255,255,.06); outline: none; }
+.title-edit { font: inherit; font-weight: 600; color: var(--text); background: var(--surface); border: 1px solid rgba(139,92,246,.6); border-radius: 7px; padding: 2px 7px; width: min(340px, 52vw); outline: none; box-shadow: 0 0 0 3px rgba(139,92,246,.18); }
 .ch-export:hover { border-color: rgba(34,211,238,.6); color: #fff; }
 
 /* composer: animated gradient ring when focused */
@@ -2173,10 +2176,33 @@ function renderChatHead() {
   const chips = ids && ids.length
     ? ids.map((id) => `<span class="chip"><span class="pd">PDF</span><span title="${esc(docName(id) || "document șters")}">${esc(docName(id) || "document șters")}</span></span>`).join("")
     : '<span class="chip all"><span>✦ Toate documentele</span></span>';
-  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span><b title="${esc(currentConv?.title || "")}">${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
+  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span><b class="${currentConv ? "ch-name" : ""}" ${currentConv ? 'id="convTitle" tabindex="0" role="button" title="Click ca să redenumești conversația"' : ""}>${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
     <div class="ch-docs"><span class="lbl">Vorbești cu</span>${chips}<button class="ch-change" id="changeDocs" type="button">schimbă</button></div>`;
   $("changeDocs").onclick = () => openPicker("change");
   if ($("exportConv")) $("exportConv").onclick = exportConv;
+  const t = $("convTitle");
+  if (t) { t.onclick = () => editTitle(t, currentConv.id); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); editTitle(t, currentConv.id); } }; }
+}
+async function renameConv(id, title) { // saves a new title and shows it everywhere at once
+  title = title.trim().slice(0, 200); const old = convs.find((c) => c.id === id);
+  if (!title || title === old?.title) return;
+  try {
+    const c = await (await api("/conversations/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ title }) })).json();
+    convs = convs.map((x) => (x.id === id ? { ...x, ...c } : x));
+    if (currentConv?.id === id) currentConv = { ...currentConv, ...c };
+    renderChatHead(); renderConvs(); toast("Conversația a fost redenumită.");
+  } catch (err) { toast(err.message, "err"); }
+}
+function editTitle(el, id) { // the title turns into a text box: Enter saves, Esc cancels
+  if (el.querySelector("input")) return;
+  const old = el.textContent, inp = document.createElement("input");
+  inp.className = "title-edit"; inp.value = old; inp.maxLength = 200; inp.setAttribute("aria-label", "Titlul conversației");
+  el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
+  let done = false;
+  const finish = (save) => { if (done) return; done = true; const v = inp.value; el.textContent = old; if (save) renameConv(id, v); };
+  inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } };
+  inp.onclick = (e) => e.stopPropagation();
+  inp.onblur = () => finish(true);
 }
 async function exportConv() { // the whole conversation as a Markdown file, with the pages each answer came from
   if (!currentConv) return;
