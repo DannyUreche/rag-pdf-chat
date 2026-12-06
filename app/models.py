@@ -122,6 +122,9 @@ class Conversation(Base):
     unread: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     archived: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default="false")
     section: Mapped[str | None] = mapped_column(String(60), nullable=True)
+    project_id: Mapped[str | None] = mapped_column(
+        String, ForeignKey("projects.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, index=True)
 

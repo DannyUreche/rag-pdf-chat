@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.database import get_db
-from app.models import Conversation, Document, User
+from app.models import Conversation, Document, Project, User
 from app.schemas import ConversationCreate, ConversationDetail, ConversationOut, ConversationUpdate
 from app.security import get_current_user
 
@@ -24,6 +24,16 @@ async def own_document_ids(db: AsyncSession, user_id: str, ids: list[str] | None
     if not kept:
         raise HTTPException(status_code=422, detail="Documentele alese nu există.")
     return kept
+
+
+async def own_project_id(db: AsyncSession, user_id: str, project_id: str | None) -> str | None:
+    """Verifică că proiectul e al utilizatorului; gol sau None = fără proiect."""
+    if not project_id:
+        return None
+    found = await db.scalar(select(Project.id).where(Project.id == project_id, Project.owner_id == user_id))
+    if found is None:
+        raise HTTPException(status_code=404, detail="Proiectul nu a fost găsit.")
+    return found
 
 
 async def get_owned(db: AsyncSession, user_id: str, conversation_id: str, with_messages=False) -> Conversation:
@@ -59,6 +69,7 @@ async def create_conversation(
         owner_id=current_user.id,
         title=(req.title or "").strip() or DEFAULT_TITLE,
         document_ids=await own_document_ids(db, current_user.id, req.document_ids),
+        project_id=await own_project_id(db, current_user.id, req.project_id),
     )
     db.add(conv)
     await db.commit()
@@ -99,6 +110,8 @@ async def update_conversation(
             conv.pinned = False  # o conversație arhivată nu mai stă fixată sus
     if req.section is not None:
         conv.section = req.section.strip() or None
+    if req.project_id is not None:
+        conv.project_id = await own_project_id(db, current_user.id, req.project_id)
     await db.commit()
     await db.refresh(conv)
     return conv

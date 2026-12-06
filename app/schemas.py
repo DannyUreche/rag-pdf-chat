@@ -166,6 +166,7 @@ class ProjectOut(BaseModel):
 
 class ConversationCreate(BaseModel):
     title: str | None = Field(default=None, max_length=200)
+    project_id: str | None = None
     document_ids: list[str] | None = None
 
 
@@ -177,6 +178,7 @@ class ConversationUpdate(BaseModel):
     unread: bool | None = None
     archived: bool | None = None
     section: str | None = Field(default=None, max_length=60)  # "" = scoate din secțiune
+    project_id: str | None = None  # "" = scoate din proiect
 
 
 class ConversationOut(BaseModel):
@@ -189,6 +191,7 @@ class ConversationOut(BaseModel):
     unread: bool = False
     archived: bool = False
     section: str | None = None
+    project_id: str | None = None
     created_at: datetime
     updated_at: datetime
 

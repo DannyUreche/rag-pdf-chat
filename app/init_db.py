@@ -21,6 +21,8 @@ SCHEMA_UPGRADES = [
     "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS unread BOOLEAN NOT NULL DEFAULT false",
     "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS archived BOOLEAN NOT NULL DEFAULT false",
     "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS section VARCHAR(60)",
+    "ALTER TABLE conversations ADD COLUMN IF NOT EXISTS project_id VARCHAR REFERENCES projects(id) ON DELETE SET NULL",
+    "CREATE INDEX IF NOT EXISTS ix_conversations_project_id ON conversations (project_id)",
     "CREATE INDEX IF NOT EXISTS ix_documents_owner_id ON documents (owner_id)",
     "CREATE INDEX IF NOT EXISTS ix_document_chunks_document_id ON document_chunks (document_id)",
     "CREATE INDEX IF NOT EXISTS ix_document_chunks_embedding_hnsw ON document_chunks "

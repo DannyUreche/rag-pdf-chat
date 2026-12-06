@@ -199,6 +199,18 @@ async def test_full_flow(tmp_path, monkeypatch):
         assert r.json()["name"] == "Disertație" and r.json()["document_ids"] == [] and r.json()["instructions"] is None
         assert [p["name"] for p in (await c.get("/projects", headers=h)).json()] == ["Disertație"]
 
+        # Conversațiile intră într-un proiect și rămân când proiectul e șters
+        r = await c.post("/conversations", headers=h, json={"title": "În proiect", "project_id": proj["id"]})
+        pc = r.json()["id"]
+        assert r.json()["project_id"] == proj["id"]
+        r = await c.patch(f"/conversations/{cid}", headers=h, json={"project_id": proj["id"]})
+        assert r.json()["project_id"] == proj["id"]
+        assert (await c.patch(f"/conversations/{cid}", headers=h, json={"project_id": "nu-exista"})).status_code == 404
+        assert (await c.delete(f"/projects/{proj['id']}", headers=h)).status_code == 204
+        listed = {x["id"]: x for x in (await c.get("/conversations", headers=h)).json()}
+        assert listed[pc]["project_id"] is None and listed[cid]["project_id"] is None
+        assert (await c.get("/projects", headers=h)).json() == []
+
         # Mod studiu: fără LLM configurat -> mesaj clar
         r = await c.post("/study/generate", headers=h, json={})
         assert r.status_code == 422 and "configurat" in r.json()["detail"]

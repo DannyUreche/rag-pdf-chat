@@ -2,11 +2,11 @@
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
-from app.models import Project, User
+from app.models import Conversation, Project, User
 from app.routers.conversations import own_document_ids
 from app.schemas import ProjectCreate, ProjectOut, ProjectUpdate
 from app.security import get_current_user
@@ -70,6 +70,8 @@ async def update_project(
 async def delete_project(
     project_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
+    """Șterge doar proiectul; conversațiile lui rămân, fără proiect."""
     p = await get_project(db, current_user.id, project_id)
+    await db.execute(update(Conversation).where(Conversation.project_id == p.id).values(project_id=None))
     await db.delete(p)
     await db.commit()
