@@ -337,7 +337,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 .workspace.viewing { grid-template-columns: 300px minmax(0, 1fr) minmax(380px, 40%); }
 .side-tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 14px; background: rgba(255,255,255,.04); border: 1px solid var(--border); flex: none; }
 .side-tabs .ind { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 10px; background: var(--grad); box-shadow: 0 8px 24px -10px rgba(139,92,246,.9); transition: transform .35s var(--ease); }
-.side-tabs[data-tab="docs"] .ind { transform: translateX(100%); }
+.side-tabs[data-tab="chats"] .ind { transform: translateX(100%); }
 .side-tabs button { position: relative; z-index: 1; border: 0; background: none; color: var(--muted); padding: 9px 8px; font: inherit; font-size: 13px; font-weight: 600; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 7px; cursor: pointer; transition: color .25s; }
 .side-tabs button[aria-selected="true"] { color: #fff; }
 .side-tabs .badge { font: 600 10.5px var(--mono); padding: 1px 6px; border-radius: 99px; background: rgba(255,255,255,.16); }
@@ -842,19 +842,19 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
 
   <div class="workspace" id="workspace">
     <aside class="sidebar">
-      <div class="side-tabs" id="sideTabs" data-tab="chats" role="tablist">
+      <div class="side-tabs" id="sideTabs" data-tab="docs" role="tablist">
         <span class="ind"></span>
-        <button type="button" role="tab" aria-selected="true" data-tab="chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Conversații <span class="badge" id="convBadge"></span></button>
-        <button type="button" role="tab" aria-selected="false" data-tab="docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg>Documente <span class="badge" id="docBadge"></span></button>
+        <button type="button" role="tab" aria-selected="true" data-tab="docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg>Documente <span class="badge" id="docBadge"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Conversații <span class="badge" id="convBadge"></span></button>
       </div>
-      <div class="side-panel" id="panelChats">
+      <div class="side-panel hidden" id="panelChats">
         <button class="btn btn-primary new-chat" id="uploadSide" data-upload title="Încarcă unul sau mai multe PDF-uri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF nou</button>
         <button class="btn btn-primary new-chat" id="newChatSide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă</button>
         <button type="button" class="proj-switch" id="projSwitch" aria-haspopup="menu"></button>
         <div class="conv-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="convSearch" type="search" placeholder="Caută în conversații…" aria-label="Caută în conversații"></div>
         <div class="convs" id="convs"></div>
       </div>
-      <div class="side-panel hidden" id="panelDocs">
+      <div class="side-panel" id="panelDocs">
       <div class="drop" id="drop" tabindex="0" role="button" aria-label="Încarcă PDF">
         <svg class="border" aria-hidden="true"><rect x="1" y="1" rx="15" ry="15"/></svg>
         <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
@@ -1779,6 +1779,7 @@ async function showApp() {
   demoRunning = false;
   $("landing").classList.add("hidden"); $("app").classList.remove("hidden");
   document.body.classList.add("in-app");
+  setSideTab("docs"); // the app always opens on Documente
   await Promise.all([loadDocs(true), loadConvs(), loadProjects()]);
   resetChat();
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
