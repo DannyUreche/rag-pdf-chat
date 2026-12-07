@@ -50,3 +50,7 @@ export async function apiJson<T>(path: string, opts: RequestInit = {}): Promise<
   const res = await api(path, opts);
   return (res ? await res.json() : null) as T;
 }
+
+/** Request options for sending a JSON body. */
+export const sendJson = (method: "POST" | "PATCH" | "PUT", body: unknown): RequestInit =>
+  ({ method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

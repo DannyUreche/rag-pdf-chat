@@ -5,7 +5,8 @@ import { renderMd } from "./markdown";
 import { startBackground } from "./background";
 import { startHolograms } from "./holograms";
 import { runDemo, stopDemo, startLanding } from "./landing";
-import { state } from "./state";
+import { state, sourcesOf } from "./state";
+import { initViewer, showSource, closeViewer, viewerOpen } from "./viewer";
 import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
 
@@ -248,7 +249,7 @@ $("messages").addEventListener("click", (e) => {
 const tip = $("tip");
 $("messages").addEventListener("mouseover", (e) => {
   const c = e.target.closest(".cite"); if (!c) return;
-  const msg = c.closest(".msg"), src = msg?._sources?.[+c.dataset.n - 1]; if (!src) return;
+  const msg = c.closest(".msg"), src = msg && sourcesOf.get(msg)?.[+c.dataset.n - 1]; if (!src) return;
   tip.innerHTML = `<b>${esc(src.filename)}${src.page_number ? " · pag. " + src.page_number : ""}</b>${esc(src.text.slice(0, 260))}${src.text.length > 260 ? "…" : ""}`;
   const r = c.getBoundingClientRect(); tip.classList.add("on");
   const tw = tip.offsetWidth, th = tip.offsetHeight;
@@ -330,7 +331,7 @@ async function ask(question) {
           if (fresh) { const now = new Date().toISOString(); state.convs = [{ ...data, created_at: now, updated_at: now }, ...state.convs.filter((c) => c.id !== data.id)]; renderConvs(); }
         }
         else if (ev === "sources") {
-          sources = data; el._sources = sources;
+          sources = data; sourcesOf.set(el, sources);
           stage.querySelector(".lbl").textContent = sources.length ? `Am găsit ${sources.length} fragmente relevante. Scriu răspunsul…` : "Scriu răspunsul…";
           if (sources.length) el.querySelector(".hits").innerHTML = '<span>↳ căutare în vectori</span>' + sources.map((s, i) =>
             `<span class="hit" style="animation-delay:${i * 90}ms">${s.page_number ? "pag. " + s.page_number : esc(s.filename)} · ${Math.round(s.score * 100)}%</span>`).join("");
@@ -406,7 +407,7 @@ $("newChat").onclick = () => openPicker("new");
 $("newChatSide").onclick = () => openPicker("new");
 
 function finishAnswer(el, answer, sources, question = "") {
-  el._sources = sources;
+  sourcesOf.set(el, sources);
   el.dataset.raw = answer;
   renderSources(el, sources, question);
   el.querySelector(".content").insertAdjacentHTML("beforeend", `<div class="msg-tools"><button class="icon-btn" data-copy title="Copiază" aria-label="Copiază răspunsul"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>`);
@@ -849,61 +850,6 @@ $("pickGo").onclick = () => {
   else { renderDocs(); syncConvDocs(); }
 };
 
-/* ================= PDF în dreapta, cu fragmentul evidențiat ================= */
-const viewer = { doc: null, name: "", page: 1, count: 1, chunk: null, srcPage: 1, quote: "", url: null, seq: 0 };
-function showSource(card) {
-  const src = card.closest(".msg")?._sources?.[+card.dataset.n - 1]; if (!src) return;
-  document.querySelectorAll(".src.viewing").forEach((x) => x.classList.remove("viewing"));
-  card.classList.add("viewing");
-  openViewer(src);
-}
-async function openViewer(src) {
-  if (!src?.document_id) return;
-  Object.assign(viewer, { doc: src.document_id, name: src.filename, chunk: src.chunk_id, srcPage: src.page_number || 1, quote: src.text || "" });
-  $("vName").textContent = src.filename;
-  $("vName").title = src.filename;
-  $("viewer").classList.remove("hidden"); $("workspace").classList.add("viewing");
-  await showPage(viewer.srcPage);
-}
-async function showPage(n) {
-  const my = ++viewer.seq, onSource = n === viewer.srcPage && viewer.chunk;
-  $("vBody").classList.add("loading");
-  try {
-    const [hl, blob] = await Promise.all([
-      api(`/documents/${viewer.doc}/pages/${n}/highlights` + (onSource ? `?chunk_id=${encodeURIComponent(viewer.chunk)}` : "")).then((r) => r.json()),
-      api(`/documents/${viewer.doc}/pages/${n}/image`).then((r) => r.blob()),
-    ]);
-    if (my !== viewer.seq) return;
-    if (viewer.url) URL.revokeObjectURL(viewer.url);
-    viewer.url = URL.createObjectURL(blob); viewer.page = n; viewer.count = hl.page_count;
-    $("vImg").src = viewer.url;
-    $("vWrap").style.aspectRatio = `${hl.width} / ${hl.height}`;
-    $("vHl").innerHTML = hl.rects.map((r, i) => `<i style="left:${r[0] * 100}%;top:${r[1] * 100}%;width:${(r[2] - r[0]) * 100}%;height:${(r[3] - r[1]) * 100}%;animation-delay:${150 + i * 70}ms"></i>`).join("");
-    $("vPage").textContent = `${n} / ${hl.page_count}`;
-    $("vPrev").disabled = n <= 1; $("vNext").disabled = n >= hl.page_count;
-    $("vFoot").innerHTML = onSource ? `<b>Fragmentul citat${hl.rects.length ? "" : " · nu l-am putut localiza exact pe pagină"}</b>${esc(viewer.quote.slice(0, 320))}${viewer.quote.length > 320 ? "…" : ""}` : "";
-    requestAnimationFrame(() => {
-      const first = $("vHl").firstElementChild, body = $("vBody");
-      body.scrollTo({ top: first ? Math.max(0, $("vWrap").offsetTop + first.offsetTop - 90) : 0, behavior: "smooth" });
-    });
-  } catch (err) { if (my === viewer.seq) toast(err.message, "err"); }
-  finally { if (my === viewer.seq) $("vBody").classList.remove("loading"); }
-}
-function closeViewer() {
-  $("viewer").classList.add("hidden"); $("workspace").classList.remove("viewing");
-  document.querySelectorAll(".src.viewing").forEach((x) => x.classList.remove("viewing"));
-  if (viewer.url) { URL.revokeObjectURL(viewer.url); viewer.url = null; }
-  viewer.seq++;
-}
-$("vPrev").onclick = () => viewer.page > 1 && showPage(viewer.page - 1);
-$("vNext").onclick = () => viewer.page < viewer.count && showPage(viewer.page + 1);
-$("vClose").onclick = closeViewer;
-$("vOpen").onclick = async () => {
-  try {
-    const blob = await (await api(`/documents/${viewer.doc}/file`)).blob();
-    window.open(URL.createObjectURL(blob) + `#page=${viewer.page}`, "_blank", "noopener");
-  } catch (err) { toast(err.message, "err"); }
-};
 document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the conversations, / jumps to the question box
   if ($("app").classList.contains("hidden") || !$("study").classList.contains("hidden")) return;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setSideTab("chats"); $("convSearch").focus(); $("convSearch").select(); return; }
@@ -912,7 +858,7 @@ document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the 
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
   if (!$("picker").classList.contains("hidden")) closePicker();
-  else if (!$("viewer").classList.contains("hidden")) closeViewer();
+  else if (viewerOpen()) closeViewer();
 });
 
 
@@ -1288,6 +1234,7 @@ function burst() {
 document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { e.preventDefault(); $("file").click(); } });
 
 /* ================= Boot ================= */
+initViewer();
 setUnauthorizedHandler(logout);
 if (getToken()) showApp().catch((e) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
 else runDemo();

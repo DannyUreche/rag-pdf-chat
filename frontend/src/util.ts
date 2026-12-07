@@ -66,3 +66,6 @@ export function toast(msg: string, kind: ToastKind = "ok"): void {
   $("toasts").appendChild(t);
   setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 320); }, 3800);
 }
+
+/** The element an event happened on. Events here always come from elements, never from window or document. */
+export const tgt = (e: Event): HTMLElement => e.target as HTMLElement;

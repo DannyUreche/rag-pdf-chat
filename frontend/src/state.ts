@@ -1,4 +1,4 @@
-import type { ChatTurn, Conversation, Doc, DocStatus, Project } from "./types";
+import type { ChatTurn, Conversation, Doc, DocStatus, Project, Source } from "./types";
 
 /** What the app remembers while it runs. One shared object, so every module sees the same values. */
 export const state = {
@@ -25,3 +25,6 @@ export const state = {
   /** The project the sidebar shows; null = every conversation. */
   activeProject: null as string | null,
 };
+
+/** The sources behind each answer in the chat, kept with its message element. */
+export const sourcesOf = new WeakMap<Element, Source[]>();
