@@ -5,11 +5,9 @@ import { renderMd } from "./markdown";
 import { startBackground } from "./background";
 import { startHolograms } from "./holograms";
 import { runDemo, stopDemo, startLanding } from "./landing";
+import { state } from "./state";
 import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
-let history = [], pollTimer = null, busy = false, authMode = "login";
-let docsCache = [], seenDocs = new Set(), lastStatus = new Map(), selected = new Set();
-let currentConv = null, convs = [];
 
 
 startBackground();
@@ -20,7 +18,7 @@ startLanding();
 
 /* ================= Auth ================= */
 function setMode(mode) {
-  authMode = mode;
+  state.authMode = mode;
   $("tabs").dataset.mode = mode;
   document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
   const reg = mode === "register";
@@ -54,16 +52,16 @@ $("authForm").onsubmit = async (e) => {
   if (password.length < 8) return fail("Parola trebuie să aibă cel puțin 8 caractere.");
   const btn = $("authBtn"); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>';
   try {
-    if (authMode === "register") await api("/users/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
+    if (state.authMode === "register") await api("/users/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
     await login(email, password);
-    if (authMode === "register") toast("Cont creat. Bun venit! 🎉");
+    if (state.authMode === "register") toast("Cont creat. Bun venit! 🎉");
   } catch (err) { fail(err.message); }
   finally { btn.disabled = false; btn.innerHTML = old; }
 };
 
 function logout() {
-  setToken(null); history = []; selected.clear(); seenDocs.clear(); lastStatus.clear(); currentConv = null; convs = []; closeViewer();
-  clearTimeout(pollTimer);
+  setToken(null); state.history = []; state.selected.clear(); state.seenDocs.clear(); state.lastStatus.clear(); state.currentConv = null; state.convs = []; closeViewer();
+  clearTimeout(state.pollTimer);
   document.body.classList.remove("in-app");
   closeStudy(true); Object.assign(T, { tests: [], cur: null, run: null, result: null, view: "setup" });
   $("app").classList.add("hidden"); $("landing").classList.remove("hidden");
@@ -80,7 +78,7 @@ async function showApp() {
   document.body.classList.add("in-app");
   setSideTab("docs"); // the app always opens on Documente
   await Promise.all([loadDocs(true), loadConvs(), loadProjects()]);
-  if (activeProject) { projectDocs().forEach((d) => selected.add(d)); renderDocs(); } // reopening inside a project
+  if (state.activeProject) { projectDocs().forEach((d) => state.selected.add(d)); renderDocs(); } // reopening inside a project
   resetChat();
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
@@ -89,38 +87,38 @@ async function showApp() {
 const STATUS = { pending: "în așteptare", processing: "se indexează", completed: "gata", failed: "eșuat" };
 
 async function loadDocs(first = false) {
-  clearTimeout(pollTimer);
+  clearTimeout(state.pollTimer);
   let docs;
   try { docs = await (await api("/documents")).json(); } catch (e) { if (getToken()) toast(e.message, "err"); return; }
-  docsCache = docs;
+  state.docsCache = docs;
   for (const d of docs) {
-    const prev = lastStatus.get(d.id);
+    const prev = state.lastStatus.get(d.id);
     if (!first && prev && prev !== d.status) {
       if (d.status === "completed") toast(`„${d.filename}” e gata. Poți pune întrebări! ✨`);
       if (d.status === "failed") toast(`„${d.filename}” nu a putut fi procesat.`, "err");
     }
-    lastStatus.set(d.id, d.status);
+    state.lastStatus.set(d.id, d.status);
   }
-  for (const id of [...selected]) if (!docs.some((d) => d.id === id && d.status === "completed")) selected.delete(id);
+  for (const id of [...state.selected]) if (!docs.some((d) => d.id === id && d.status === "completed")) state.selected.delete(id);
   renderDocs();
-  if (docs.some((d) => d.status === "pending" || d.status === "processing")) pollTimer = setTimeout(() => loadDocs(), 2000);
+  if (docs.some((d) => d.status === "pending" || d.status === "processing")) state.pollTimer = setTimeout(() => loadDocs(), 2000);
 }
 
 function renderDocs() {
   if ($("welcomeIntro")) $("welcomeIntro").innerHTML = welcomeIntro();
-  const box = $("docs"), docs = docsCache;
+  const box = $("docs"), docs = state.docsCache;
   const done = docs.filter((d) => d.status === "completed");
   animateNum($("stDocs"), docs.length);
   animateNum($("stPages"), done.reduce((s, d) => s + (d.num_pages || 0), 0));
   animateNum($("stChunks"), done.reduce((s, d) => s + (d.num_chunks || 0), 0));
-  $("selCount").textContent = selected.size ? `${selected.size} selectat${selected.size > 1 ? "e" : ""}` : "";
+  $("selCount").textContent = state.selected.size ? `${state.selected.size} selectat${state.selected.size > 1 ? "e" : ""}` : "";
   if (!docs.length) {
     box.innerHTML = '<div class="empty-docs"><div class="stack"><i></i><i></i><i></i></div>Biblioteca e goală.<br>Încarcă primul PDF ca să începi.</div>';
   } else {
     box.innerHTML = docs.map((d) => {
-      const ready = d.status === "completed", isNew = !seenDocs.has(d.id);
+      const ready = d.status === "completed", isNew = !state.seenDocs.has(d.id);
       const meta = ready ? `${fmt(d.num_pages)} pag. · ${fmt(d.num_chunks)} fragmente` : "";
-      return `<div class="doc ${ready ? "ready" : ""} ${selected.has(d.id) ? "selected" : ""} ${d.status === "pending" || d.status === "processing" ? "busy" : ""} ${isNew ? "enter" : ""}" data-id="${esc(d.id)}" ${ready ? 'tabindex="0" role="checkbox" aria-checked="' + selected.has(d.id) + '"' : ""}>
+      return `<div class="doc ${ready ? "ready" : ""} ${state.selected.has(d.id) ? "selected" : ""} ${d.status === "pending" || d.status === "processing" ? "busy" : ""} ${isNew ? "enter" : ""}" data-id="${esc(d.id)}" ${ready ? 'tabindex="0" role="checkbox" aria-checked="' + state.selected.has(d.id) + '"' : ""}>
         <span class="check"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
         <div class="fi"><b>PDF</b></div>
         <div class="info">
@@ -135,36 +133,36 @@ function renderDocs() {
       </div>`;
     }).join("");
   }
-  docs.forEach((d) => seenDocs.add(d.id));
+  docs.forEach((d) => state.seenDocs.add(d.id));
   $("docBadge").textContent = docs.length || "";
-  renderScope(); renderChatHead(); if (convs.length) renderConvs();
+  renderScope(); renderChatHead(); if (state.convs.length) renderConvs();
 }
 
 $("docs").addEventListener("click", async (e) => {
   const card = e.target.closest(".doc"); if (!card) return;
-  const id = card.dataset.id, d = docsCache.find((x) => x.id === id);
+  const id = card.dataset.id, d = state.docsCache.find((x) => x.id === id);
   const act = e.target.closest("[data-act]")?.dataset.act;
   if (act === "delete") {
     if (!confirm(`Ștergi „${d.filename}”? Fragmentele indexate vor fi șterse și ele.`)) return;
-    try { await api("/documents/" + id, { method: "DELETE" }); selected.delete(id); toast("Document șters."); loadDocs(); } catch (err) { toast(err.message, "err"); }
+    try { await api("/documents/" + id, { method: "DELETE" }); state.selected.delete(id); toast("Document șters."); loadDocs(); } catch (err) { toast(err.message, "err"); }
     return;
   }
   if (act === "reprocess") {
     try { await api(`/documents/${id}/reprocess`, { method: "POST" }); toast("Reprocesare pornită."); loadDocs(); } catch (err) { toast(err.message, "err"); }
     return;
   }
-  if (d && d.status === "completed") { selected.has(id) ? selected.delete(id) : selected.add(id); renderDocs(); syncConvDocs(); }
+  if (d && d.status === "completed") { state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id); renderDocs(); syncConvDocs(); }
 });
 $("docs").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("doc")) { e.preventDefault(); e.target.click(); } });
 
 function renderScope() {
-  const n = selected.size, ready = docsCache.filter((d) => d.status === "completed").length;
+  const n = state.selected.size, ready = state.docsCache.filter((d) => d.status === "completed").length;
   if (!ready) $("scope").innerHTML = '<span>Încarcă un PDF ca să poți pune întrebări.</span>';
   else if (!n) $("scope").innerHTML = `<span>Caut în <b>${ready === 1 ? "documentul tău" : `toate cele ${ready} documente`}</b></span>`;
   else {
-    const names = docsCache.filter((d) => selected.has(d.id)).map((d) => d.filename);
+    const names = state.docsCache.filter((d) => state.selected.has(d.id)).map((d) => d.filename);
     $("scope").innerHTML = `<span>Caut în <b>${n === 1 ? esc(names[0]) : n + " documente"}</b></span><button type="button" id="clearSel">toate</button>`;
-    $("clearSel").onclick = () => { selected.clear(); renderDocs(); };
+    $("clearSel").onclick = () => { state.selected.clear(); renderDocs(); };
   }
 }
 
@@ -221,11 +219,11 @@ const SUGGESTIONS = [
   ["Întrebări de examen", "Testează-ți înțelegerea", "Generează 5 întrebări de verificare pe baza documentului, cu răspunsuri."],
 ];
 function welcomeIntro() {
-  return `<p>${docsCache.some((d) => d.status === "completed") ? "Alege PDF-ul despre care vrei să vorbim, apoi pune o întrebare sau pornește de la o sugestie. Îți arăt mereu de unde am luat răspunsul." : "Încarcă un PDF din panoul „Documente” din stânga. După ce apare „gata”, îl alegi aici și îl poți întreba orice."}</p>
-    <button class="btn btn-primary welcome-upload" data-pick-pdf><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>${selected.size ? `PDF: ${esc(docSummary([...selected]).text)} · schimbă` : "Alege PDF-ul"}</button>`;
+  return `<p>${state.docsCache.some((d) => d.status === "completed") ? "Alege PDF-ul despre care vrei să vorbim, apoi pune o întrebare sau pornește de la o sugestie. Îți arăt mereu de unde am luat răspunsul." : "Încarcă un PDF din panoul „Documente” din stânga. După ce apare „gata”, îl alegi aici și îl poți întreba orice."}</p>
+    <button class="btn btn-primary welcome-upload" data-pick-pdf><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>${state.selected.size ? `PDF: ${esc(docSummary([...state.selected]).text)} · schimbă` : "Alege PDF-ul"}</button>`;
 }
 function resetChat() {
-  history = []; renderChatHead(); renderConvs();
+  state.history = []; renderChatHead(); renderConvs();
   $("messages").innerHTML = `<div class="welcome">
     <div class="orb"></div>
     <h2>Ce vrei să afli azi?</h2>
@@ -307,8 +305,8 @@ function revealSources(box) {
 }
 
 async function ask(question) {
-  question = question.trim(); if (!question || busy) return;
-  busy = true; updateSend();
+  question = question.trim(); if (!question || state.busy) return;
+  state.busy = true; updateSend();
   addUser(question);
   const el = addAssistant(), md = el.querySelector(".md"), stage = el.querySelector(".stage");
   let answer = "", sources = [], raf = 0;
@@ -316,7 +314,7 @@ async function ask(question) {
   try {
     const res = await api("/chat/stream", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(currentConv ? { question, conversation_id: currentConv.id } : { question, document_ids: selected.size ? [...selected] : null, project_id: activeProject }),
+      body: JSON.stringify(state.currentConv ? { question, conversation_id: state.currentConv.id } : { question, document_ids: state.selected.size ? [...state.selected] : null, project_id: state.activeProject }),
     });
     const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
     while (true) {
@@ -328,8 +326,8 @@ async function ask(question) {
         const ev = (raw.match(/^event: (.*)$/m) || [])[1];
         const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "null"])[1]);
         if (ev === "conversation") {
-          const fresh = !currentConv; currentConv = data; renderChatHead();
-          if (fresh) { const now = new Date().toISOString(); convs = [{ ...data, created_at: now, updated_at: now }, ...convs.filter((c) => c.id !== data.id)]; renderConvs(); }
+          const fresh = !state.currentConv; state.currentConv = data; renderChatHead();
+          if (fresh) { const now = new Date().toISOString(); state.convs = [{ ...data, created_at: now, updated_at: now }, ...state.convs.filter((c) => c.id !== data.id)]; renderConvs(); }
         }
         else if (ev === "sources") {
           sources = data; el._sources = sources;
@@ -351,11 +349,11 @@ async function ask(question) {
     loadConvs();
   } catch (e) {
     stage.remove(); md.innerHTML = `<div class="err-box">${esc(e.message)}</div>`;
-  } finally { busy = false; updateSend(); scrollDown(); }
+  } finally { state.busy = false; updateSend(); scrollDown(); }
 }
 
 const q = $("question");
-function updateSend() { $("send").disabled = busy || !q.value.trim(); }
+function updateSend() { $("send").disabled = state.busy || !q.value.trim(); }
 q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(200, q.scrollHeight) + "px"; updateSend(); });
 q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } });
 
@@ -403,7 +401,7 @@ async function onRecStop() {
   } catch (e) { toast(e.message, "err"); }
   finally { mic.classList.remove("busy"); mic.disabled = false; mic.setAttribute("aria-label", "Dictează întrebarea"); mic.title = "Dictează întrebarea (română, engleză sau orice altă limbă)"; }
 }
-$("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
+$("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || state.busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
 $("newChat").onclick = () => openPicker("new");
 $("newChatSide").onclick = () => openPicker("new");
 
@@ -423,7 +421,7 @@ function setSideTab(tab) {
 }
 $("sideTabs").addEventListener("click", (e) => { const b = e.target.closest("button[data-tab]"); if (b) setSideTab(b.dataset.tab); });
 
-const docName = (id) => docsCache.find((d) => d.id === id)?.filename;
+const docName = (id) => state.docsCache.find((d) => d.id === id)?.filename;
 function docSummary(ids) {
   if (!ids || !ids.length) return { pdf: false, text: "Toate documentele" };
   const names = ids.map(docName).filter(Boolean);
@@ -431,37 +429,35 @@ function docSummary(ids) {
   return { pdf: true, text: names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}` };
 }
 async function loadConvs() {
-  try { convs = await (await api("/conversations")).json(); } catch (_) { return; }
+  try { state.convs = await (await api("/conversations")).json(); } catch (_) { return; }
   renderConvs();
 }
-let showArchived = false;
-let projects = [], activeProject = null;
-try { activeProject = localStorage.getItem("project"); } catch (_) {}
-const projectOf = (id) => projects.find((p) => p.id === id);
+try { state.activeProject = localStorage.getItem("project"); } catch (_) {}
+const projectOf = (id) => state.projects.find((p) => p.id === id);
 async function loadProjects() {
-  try { projects = await (await api("/projects")).json(); } catch (_) { projects = []; }
-  if (activeProject && !projectOf(activeProject)) setProject(null); else { renderProjBar(); renderConvs(); }
+  try { state.projects = await (await api("/projects")).json(); } catch (_) { state.projects = []; }
+  if (state.activeProject && !projectOf(state.activeProject)) setProject(null); else { renderProjBar(); renderConvs(); }
 }
 function setProject(id) { // which project the sidebar shows; null = every conversation
-  activeProject = id || null;
+  state.activeProject = id || null;
   try { id ? localStorage.setItem("project", id) : localStorage.removeItem("project"); } catch (_) {}
-  if (activeProject && currentConv?.project_id !== activeProject && !busy) { // entering a project starts a fresh chat on its PDFs
-    currentConv = null; selected.clear(); projectDocs().forEach((d) => selected.add(d));
+  if (state.activeProject && state.currentConv?.project_id !== state.activeProject && !state.busy) { // entering a project starts a fresh chat on its PDFs
+    state.currentConv = null; state.selected.clear(); projectDocs().forEach((d) => state.selected.add(d));
     renderDocs(); resetChat();
   }
   renderProjBar(); renderConvs(); renderChatHead();
 }
-function projectDocs(id = activeProject) { // the project's PDFs that are processed and still exist
+function projectDocs(id = state.activeProject) { // the project's PDFs that are processed and still exist
   const p = projectOf(id); if (!p) return [];
-  return p.document_ids.filter((d) => docsCache.some((x) => x.id === d && x.status === "completed"));
+  return p.document_ids.filter((d) => state.docsCache.some((x) => x.id === d && x.status === "completed"));
 }
 function renderProjBar() {
   const b = $("projSwitch"); if (!b) return;
-  const p = projectOf(activeProject), n = p ? p.document_ids.length : 0;
+  const p = projectOf(state.activeProject), n = p ? p.document_ids.length : 0;
   b.classList.toggle("on", !!p);
   b.innerHTML = `<span class="pj-ic">${IC(p ? '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>' : '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}</span>
     <span class="pj-tx"><small>${p ? "Proiect" : "Proiecte"}</small><b>${esc(p ? p.name : "Toate conversațiile")}</b></span>
-    ${p ? `<span class="pj-n">${n ? n + " PDF" : "fără PDF"}</span>` : projects.length ? `<span class="pj-n">${projects.length}</span>` : ""}<i class="pj-arrow">⌄</i>`;
+    ${p ? `<span class="pj-n">${n ? n + " PDF" : "fără PDF"}</span>` : state.projects.length ? `<span class="pj-n">${state.projects.length}</span>` : ""}<i class="pj-arrow">⌄</i>`;
   b.title = p ? `Proiectul „${p.name}”${p.description ? " · " + p.description : ""}. Click ca să schimbi proiectul.` : "Alege un proiect sau creează unul nou";
   $("projGear").hidden = !p;
 }
@@ -474,7 +470,7 @@ function openProjSettings(id) {
   setTimeout(() => $("pmName").focus(), 50);
 }
 function renderPmDocs() {
-  const ready = docsCache.filter((d) => d.status === "completed");
+  const ready = state.docsCache.filter((d) => d.status === "completed");
   const tick = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
   $("pmCount").textContent = pmPicked.size ? `${pmPicked.size} din ${ready.length}` : "niciunul încă";
   $("pmDocs").innerHTML = ready.length ? ready.map((d) => `<button type="button" class="pick ${pmPicked.has(d.id) ? "on" : ""}" data-pm="${esc(d.id)}"><span class="pf"><b>PDF</b></span><span class="pi"><b title="${esc(d.filename)}">${esc(d.filename)}</b><small>${d.num_pages === 1 ? "1 pagină" : fmt(d.num_pages) + " pagini"}</small></span>${tick}</button>`).join("")
@@ -497,8 +493,8 @@ $("pmForm").onsubmit = async (e) => {
   try {
     const body = { name, description: $("pmDesc").value.trim(), instructions: $("pmInstr").value.trim(), document_ids: [...pmPicked] };
     const p = await (await api("/projects/" + pmId, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-    projects = projects.map((x) => (x.id === p.id ? p : x)).sort((a, b) => a.name.localeCompare(b.name, "ro"));
-    if (p.id === activeProject && !currentConv && !busy) { selected.clear(); projectDocs().forEach((d) => selected.add(d)); renderDocs(); resetChat(); }
+    state.projects = state.projects.map((x) => (x.id === p.id ? p : x)).sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    if (p.id === state.activeProject && !state.currentConv && !state.busy) { state.selected.clear(); projectDocs().forEach((d) => state.selected.add(d)); renderDocs(); resetChat(); }
     renderProjBar(); renderConvs(); closeProjSettings(); toast(`Proiectul „${p.name}” a fost salvat.`);
   } catch (err) { toast(err.message, "err"); }
   finally { $("pmSave").disabled = false; }
@@ -508,20 +504,20 @@ $("pmDelete").onclick = async () => {
   if (!confirm(`Ștergi proiectul „${p.name}”? Conversațiile lui rămân, doar ies din proiect.`)) return;
   try {
     await api("/projects/" + p.id, { method: "DELETE" });
-    projects = projects.filter((x) => x.id !== p.id);
-    convs = convs.map((c) => (c.project_id === p.id ? { ...c, project_id: null } : c));
-    if (currentConv?.project_id === p.id) currentConv = { ...currentConv, project_id: null };
+    state.projects = state.projects.filter((x) => x.id !== p.id);
+    state.convs = state.convs.map((c) => (c.project_id === p.id ? { ...c, project_id: null } : c));
+    if (state.currentConv?.project_id === p.id) state.currentConv = { ...state.currentConv, project_id: null };
     closeProjSettings();
-    if (activeProject === p.id) setProject(null); else { renderProjBar(); renderConvs(); }
+    if (state.activeProject === p.id) setProject(null); else { renderProjBar(); renderConvs(); }
     toast(`Proiectul „${p.name}” a fost șters.`);
   } catch (err) { toast(err.message, "err"); }
 };
-$("projGear").onclick = () => openProjSettings(activeProject);
+$("projGear").onclick = () => openProjSettings(state.activeProject);
 async function createProject(name) {
   name = name.trim().slice(0, 80); if (!name) return null;
   try {
     const p = await (await api("/projects", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) })).json();
-    projects = [...projects, p].sort((a, b) => a.name.localeCompare(b.name, "ro"));
+    state.projects = [...state.projects, p].sort((a, b) => a.name.localeCompare(b.name, "ro"));
     toast(`Proiectul „${p.name}” a fost creat.`);
     return p;
   } catch (err) { toast(err.message, "err"); return null; }
@@ -537,11 +533,11 @@ function openProjMenu() {
   closeConvMenu();
   const btn = $("projSwitch"), m = document.createElement("div");
   m.className = "conv-menu proj-menu"; m.setAttribute("role", "menu");
-  const count = (id) => convs.filter((c) => !c.archived && (!id || c.project_id === id)).length;
+  const count = (id) => state.convs.filter((c) => !c.archived && (!id || c.project_id === id)).length;
   const tick = IC('<path d="M20 6L9 17l-5-5"/>');
-  m.innerHTML = `<button type="button" role="menuitem" class="cm-item" data-proj="">${activeProject ? IC('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>') : tick}<span>Toate conversațiile</span><kbd>${count(null)}</kbd></button>`
-    + (projects.length ? '<div class="cm-sep" role="separator"></div><div class="cm-head">Proiectele tale</div>' : "")
-    + projects.map((p) => `<button type="button" role="menuitem" class="cm-item" data-proj="${esc(p.id)}">${p.id === activeProject ? tick : IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(p.name)}</span><kbd>${count(p.id)}</kbd></button>`).join("")
+  m.innerHTML = `<button type="button" role="menuitem" class="cm-item" data-proj="">${state.activeProject ? IC('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>') : tick}<span>Toate conversațiile</span><kbd>${count(null)}</kbd></button>`
+    + (state.projects.length ? '<div class="cm-sep" role="separator"></div><div class="cm-head">Proiectele tale</div>' : "")
+    + state.projects.map((p) => `<button type="button" role="menuitem" class="cm-item" data-proj="${esc(p.id)}">${p.id === state.activeProject ? tick : IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(p.name)}</span><kbd>${count(p.id)}</kbd></button>`).join("")
     + `<div class="cm-sep" role="separator"></div><div class="cm-input"><input maxlength="80" placeholder="Proiect nou…" aria-label="Numele proiectului nou"><kbd>↵</kbd></div>`;
   document.body.appendChild(m); projMenu.el = m; btn.classList.add("open");
   m.style.minWidth = btn.getBoundingClientRect().width + "px"; placeProjMenu();
@@ -556,7 +552,7 @@ function openProjMenu() {
     }
     e.stopPropagation();
   };
-  (m.querySelector(`[data-proj="${CSS.escape(activeProject || "")}"]`) || m.querySelector(".cm-item")).focus();
+  (m.querySelector(`[data-proj="${CSS.escape(state.activeProject || "")}"]`) || m.querySelector(".cm-item")).focus();
 }
 function placeProjMenu() { // under the switch, kept inside the screen
   const m = projMenu.el; if (!m) return;
@@ -571,7 +567,7 @@ addEventListener("resize", placeProjMenu);
 const convMenu = { el: null, id: null, btn: null };
 function convRow(c, i) {
   const sm = docSummary(c.document_ids);
-  return `<div class="conv ${currentConv?.id === c.id ? "active" : ""}${c.unread ? " unread" : ""}${c.archived ? " archived" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
+  return `<div class="conv ${state.currentConv?.id === c.id ? "active" : ""}${c.unread ? " unread" : ""}${c.archived ? " archived" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
       <div class="ct" title="${esc(c.title)}">${c.pinned ? '<svg class="pin" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-label="Fixată"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>' : ""}${esc(c.title)}</div>
       <div class="cm">${sm.pdf ? '<span class="pd">PDF</span>' : "✦"}<span class="nm">${esc(sm.text)}</span><span>· ${timeAgo(c.updated_at)}</span></div>
       <button class="icon-btn" data-conv-menu title="Opțiuni" aria-label="Opțiuni pentru conversație" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
@@ -580,7 +576,7 @@ function convRow(c, i) {
 function renderConvs() {
   const box = $("convs"); if (!box) return;
   if (document.activeElement?.matches("#convs .title-edit")) return; // don't wipe a title being typed; it redraws when done
-  const scope = convs.filter((c) => !activeProject || c.project_id === activeProject); // only the open project's conversations
+  const scope = state.convs.filter((c) => !state.activeProject || c.project_id === state.activeProject); // only the open project's conversations
   const live = scope.filter((c) => !c.archived);
   $("convBadge").textContent = live.length || "";
   const term = $("convSearch").value.trim().toLowerCase();
@@ -588,11 +584,11 @@ function renderConvs() {
   const rank = (c) => (c.pinned ? 0 : c.section ? 1 : 2); // pinned first, then sections A-Z, then the rest newest first
   const list = live.filter(match).sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? a.section.localeCompare(b.section, "ro") : 0));
   const arch = scope.filter((c) => c.archived && match(c));
-  if (!scope.length && activeProject) {
-    box.innerHTML = `<div class="empty-convs"><div class="bub">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}</div>Nicio conversație în „${esc(projectOf(activeProject)?.name || "")}” încă.<br>Pune o întrebare și o salvez aici.</div>`;
+  if (!scope.length && state.activeProject) {
+    box.innerHTML = `<div class="empty-convs"><div class="bub">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}</div>Nicio conversație în „${esc(projectOf(state.activeProject)?.name || "")}” încă.<br>Pune o întrebare și o salvez aici.</div>`;
     return;
   }
-  if (!convs.length) {
+  if (!state.convs.length) {
     box.innerHTML = `<div class="empty-convs"><div class="bub"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></div>Nicio conversație încă.<br>Pune o întrebare și o salvez automat aici.</div>`;
     return;
   }
@@ -604,7 +600,7 @@ function renderConvs() {
     html += convRow(c, i);
   });
   if (arch.length) {
-    const open = showArchived || !!term;
+    const open = state.showArchived || !!term;
     html += `<button type="button" class="arch-toggle${open ? " open" : ""}" data-arch-toggle aria-expanded="${open}">${IC('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>')}<span>Arhivate</span><b>${arch.length}</b><i>›</i></button>`;
     if (open) html += arch.map(convRow).join("");
   }
@@ -616,7 +612,7 @@ function renderConvs() {
 }
 $("convSearch").addEventListener("input", renderConvs);
 $("convs").addEventListener("click", async (e) => {
-  if (e.target.closest("[data-arch-toggle]")) { showArchived = !showArchived; renderConvs(); return; }
+  if (e.target.closest("[data-arch-toggle]")) { state.showArchived = !state.showArchived; renderConvs(); return; }
   const item = e.target.closest("[data-conv]"); if (!item) return;
   const id = item.dataset.conv;
   const mb = e.target.closest("[data-conv-menu]");
@@ -627,8 +623,8 @@ async function deleteConv(id) {
   if (!confirm("Ștergi conversația? Mesajele ei se pierd definitiv.")) return;
   try {
     await api("/conversations/" + id, { method: "DELETE" });
-    convs = convs.filter((c) => c.id !== id);
-    if (currentConv?.id === id) { currentConv = null; selected.clear(); renderDocs(); resetChat(); } else renderConvs();
+    state.convs = state.convs.filter((c) => c.id !== id);
+    if (state.currentConv?.id === id) { state.currentConv = null; state.selected.clear(); renderDocs(); resetChat(); } else renderConvs();
     toast("Conversație ștearsă.");
   } catch (err) { toast(err.message, "err"); }
 }
@@ -648,18 +644,18 @@ function convActions(c) { // the entries of a conversation's ⋯ menu, top to bo
     { k: "delete", key: "D", label: "Șterge", danger: true, icon: IC('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'), run: () => deleteConv(c.id) },
   ];
 }
-function projectActions(c) { // the "Adaugă în proiect" submenu: your projects, a new one, or none
+function projectActions(c) { // the "Adaugă în proiect" submenu: your state.projects, a new one, or none
   const move = (p) => patchConv(c.id, { project_id: p ? p.id : "" }, p ? `Conversația e acum în proiectul „${p.name}”.` : "Conversația nu mai e într-un proiect.");
   return [
     { k: "back", label: "Înapoi", icon: IC('<path d="M15 18l-6-6 6-6"/>'), sub: () => convActions(c) },
     { sep: true },
-    ...projects.map((p) => ({ k: "p:" + p.id, label: p.name, icon: IC(c.project_id === p.id ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'), run: () => c.project_id !== p.id && move(p) })),
-    { input: true, placeholder: projects.length ? "Sau un proiect nou…" : "Numele proiectului nou…", run: async (v) => { const p = await createProject(v); if (p) { renderProjBar(); move(p); } } },
+    ...state.projects.map((p) => ({ k: "p:" + p.id, label: p.name, icon: IC(c.project_id === p.id ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'), run: () => c.project_id !== p.id && move(p) })),
+    { input: true, placeholder: state.projects.length ? "Sau un proiect nou…" : "Numele proiectului nou…", run: async (v) => { const p = await createProject(v); if (p) { renderProjBar(); move(p); } } },
     ...(c.project_id ? [{ sep: true }, { k: "noproj", label: "Scoate din proiect", icon: IC('<path d="M18 6L6 18M6 6l12 12"/>'), run: () => move(null) }] : []),
   ];
 }
 function sectionActions(c) { // the "Mută în secțiune" submenu: existing sections, a new one, or none
-  const names = [...new Set(convs.map((x) => x.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
+  const names = [...new Set(state.convs.map((x) => x.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
   const move = (name) => patchConv(c.id, { section: name }, name ? `Conversația e acum în „${name}”.` : "Conversația nu mai e într-o secțiune.");
   return [
     { k: "back", label: "Înapoi", icon: IC('<path d="M15 18l-6-6 6-6"/>'), sub: () => convActions(c) },
@@ -676,7 +672,7 @@ function closeConvMenu(refocus) {
   convMenu.el = convMenu.id = convMenu.btn = null;
 }
 function openConvMenu(id, btn) {
-  closeConvMenu(); const c = convs.find((x) => x.id === id); if (!c) return;
+  closeConvMenu(); const c = state.convs.find((x) => x.id === id); if (!c) return;
   let acts = []; const m = document.createElement("div");
   m.className = "conv-menu"; m.setAttribute("role", "menu");
   document.body.appendChild(m);
@@ -724,12 +720,12 @@ $("convs").addEventListener("contextmenu", (e) => { // right click on a conversa
 });
 
 async function openConv(id) {
-  if (busy) return;
+  if (state.busy) return;
   try {
     const c = await (await api("/conversations/" + id)).json();
-    currentConv = c;
+    state.currentConv = c;
     if (c.unread) { c.unread = false; patchConv(id, { unread: false }); } // opening it means you've read it
-    selected.clear(); (c.document_ids || []).forEach((d) => { if (docName(d)) selected.add(d); });
+    state.selected.clear(); (c.document_ids || []).forEach((d) => { if (docName(d)) state.selected.add(d); });
     renderDocs();
     $("messages").innerHTML = "";
     let lastQuestion = "";
@@ -748,32 +744,32 @@ async function openConv(id) {
 
 function renderChatHead() {
   const head = $("chatHead"); if (!head) return;
-  if (!docsCache.some((d) => d.status === "completed")) { head.innerHTML = ""; return; }
-  const ids = currentConv ? currentConv.document_ids : (selected.size ? [...selected] : null);
+  if (!state.docsCache.some((d) => d.status === "completed")) { head.innerHTML = ""; return; }
+  const ids = state.currentConv ? state.currentConv.document_ids : (state.selected.size ? [...state.selected] : null);
   const chips = ids && ids.length
     ? ids.map((id) => `<span class="chip"><span class="pd">PDF</span><span title="${esc(docName(id) || "document șters")}">${esc(docName(id) || "document șters")}</span></span>`).join("")
     : '<span class="chip all"><span>✦ Toate documentele</span></span>';
-  const proj = projectOf(currentConv ? currentConv.project_id : activeProject); // the project this chat belongs to
+  const proj = projectOf(state.currentConv ? state.currentConv.project_id : state.activeProject); // the project this chat belongs to
   const projChip = proj ? `<button class="ch-proj" id="chProj" type="button" title="Deschide proiectul „${esc(proj.name)}”">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(proj.name)}</span></button><span class="ch-sep">/</span>` : "";
-  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span>${projChip}<b class="${currentConv ? "ch-name" : ""}" ${currentConv ? 'id="convTitle" tabindex="0" role="button" title="Click ca să redenumești conversația"' : ""}>${esc(currentConv ? currentConv.title : "Conversație nouă")}</b>${currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
+  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span>${projChip}<b class="${state.currentConv ? "ch-name" : ""}" ${state.currentConv ? 'id="convTitle" tabindex="0" role="button" title="Click ca să redenumești conversația"' : ""}>${esc(state.currentConv ? state.currentConv.title : "Conversație nouă")}</b>${state.currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
     <div class="ch-docs"><span class="lbl">Vorbești cu</span>${chips}<button class="ch-change" id="changeDocs" type="button">schimbă</button></div>`;
   $("changeDocs").onclick = () => openPicker("change");
   if ($("exportConv")) $("exportConv").onclick = exportConv;
-  if ($("chProj")) $("chProj").onclick = () => { setSideTab("chats"); if (activeProject !== proj.id) setProject(proj.id); };
+  if ($("chProj")) $("chProj").onclick = () => { setSideTab("chats"); if (state.activeProject !== proj.id) setProject(proj.id); };
   const t = $("convTitle");
-  if (t) { t.onclick = () => editTitle(t, currentConv.id); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); editTitle(t, currentConv.id); } }; }
+  if (t) { t.onclick = () => editTitle(t, state.currentConv.id); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); editTitle(t, state.currentConv.id); } }; }
 }
 async function patchConv(id, body, done) { // saves a change to a conversation and shows it everywhere at once
   try {
     const c = await (await api("/conversations/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-    convs = convs.map((x) => (x.id === id ? { ...x, ...c } : x));
-    if (currentConv?.id === id) currentConv = { ...currentConv, ...c };
+    state.convs = state.convs.map((x) => (x.id === id ? { ...x, ...c } : x));
+    if (state.currentConv?.id === id) state.currentConv = { ...state.currentConv, ...c };
     renderChatHead(); renderConvs(); if (done) toast(done);
     return c;
   } catch (err) { toast(err.message, "err"); }
 }
 function renameConv(id, title) {
-  title = title.trim().slice(0, 200); const old = convs.find((c) => c.id === id);
+  title = title.trim().slice(0, 200); const old = state.convs.find((c) => c.id === id);
   if (!title || title === old?.title) return;
   return patchConv(id, { title }, "Conversația a fost redenumită.");
 }
@@ -789,9 +785,9 @@ function editTitle(el, id) { // the title turns into a text box: Enter saves, Es
   inp.onblur = () => finish(true);
 }
 async function exportConv() { // the whole conversation as a Markdown file, with the pages each answer came from
-  if (!currentConv) return;
+  if (!state.currentConv) return;
   try {
-    const c = await (await api("/conversations/" + currentConv.id)).json();
+    const c = await (await api("/conversations/" + state.currentConv.id)).json();
     const docs = (c.document_ids || []).map((id) => docName(id) || "document șters");
     const lines = [`# ${c.title}`, "", `_Exportat din Lumen pe ${new Date().toLocaleString("ro-RO")}_`, "", `**Documente:** ${docs.length ? docs.join(", ") : "toate documentele"}`, ""];
     for (const m of c.messages) {
@@ -806,11 +802,11 @@ async function exportConv() { // the whole conversation as a Markdown file, with
   } catch (err) { toast(err.message, "err"); }
 }
 async function syncConvDocs() {
-  if (!currentConv) return;
+  if (!state.currentConv) return;
   try {
-    const body = selected.size ? { document_ids: [...selected] } : { all_documents: true };
-    currentConv = await (await api("/conversations/" + currentConv.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-    convs = convs.map((c) => (c.id === currentConv.id ? currentConv : c));
+    const body = state.selected.size ? { document_ids: [...state.selected] } : { all_documents: true };
+    state.currentConv = await (await api("/conversations/" + state.currentConv.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
+    state.convs = state.convs.map((c) => (c.id === state.currentConv.id ? state.currentConv : c));
     renderChatHead(); renderConvs();
   } catch (err) { toast(err.message, "err"); }
 }
@@ -818,11 +814,11 @@ async function syncConvDocs() {
 /* ---- alegerea PDF-urilor pentru o conversație ---- */
 let pickMode = "new", picked = new Set();
 function openPicker(mode) {
-  if (busy) return;
-  const ready = docsCache.filter((d) => d.status === "completed");
+  if (state.busy) return;
+  const ready = state.docsCache.filter((d) => d.status === "completed");
   if (!ready.length) { toast("Încarcă mai întâi un PDF și așteaptă să apară „gata”.", "err"); setSideTab("docs"); return; }
   pickMode = mode;
-  picked = new Set(mode === "change" ? [...selected] : projectDocs().length ? projectDocs() : ready.length === 1 ? [ready[0].id] : []);
+  picked = new Set(mode === "change" ? [...state.selected] : projectDocs().length ? projectDocs() : ready.length === 1 ? [ready[0].id] : []);
   $("pickTitle").innerHTML = mode === "new" ? "Despre ce <em>vorbim</em>?" : "Schimbă <em>documentele</em>";
   $("pickSub").textContent = mode === "new" ? "Alege PDF-ul (sau mai multe) pentru conversația nouă. Răspunsurile vor veni doar din ele." : "Alege în ce documente caut de acum înainte în această conversație.";
   $("pickGo").textContent = mode === "new" ? "Începe conversația" : "Salvează";
@@ -831,7 +827,7 @@ function openPicker(mode) {
   setTimeout(() => $("pickList").querySelector(".pick")?.focus(), 50);
 }
 function renderPicker() {
-  const ready = docsCache.filter((d) => d.status === "completed");
+  const ready = state.docsCache.filter((d) => d.status === "completed");
   const tick = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
   $("pickList").innerHTML = (ready.length > 1 ? `<button type="button" class="pick ${picked.size ? "" : "on"}" data-pick="*"><span class="pa"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></span><span class="pi"><b>Toate documentele</b><small>Caut în toate cele ${ready.length} PDF-uri</small></span>${tick}</button>` : "")
     + ready.map((d, i) => `<button type="button" class="pick ${picked.has(d.id) ? "on" : ""}" data-pick="${esc(d.id)}" style="animation-delay:${(i + 1) * 40}ms"><span class="pf"><b>PDF</b></span><span class="pi"><b title="${esc(d.filename)}">${esc(d.filename)}</b><small>${fmt(d.num_pages)} pagini · ${fmt(d.num_chunks)} fragmente</small></span>${tick}</button>`).join("");
@@ -847,9 +843,9 @@ const closePicker = () => $("picker").classList.add("hidden");
 $("pickCancel").onclick = closePicker;
 $("picker").addEventListener("click", (e) => { if (e.target.id === "picker") closePicker(); });
 $("pickGo").onclick = () => {
-  selected.clear(); picked.forEach((id) => selected.add(id));
+  state.selected.clear(); picked.forEach((id) => state.selected.add(id));
   closePicker();
-  if (pickMode === "new") { currentConv = null; renderDocs(); resetChat(); setSideTab("chats"); q.focus(); }
+  if (pickMode === "new") { state.currentConv = null; renderDocs(); resetChat(); setSideTab("chats"); q.focus(); }
   else { renderDocs(); syncConvDocs(); }
 };
 
@@ -937,7 +933,7 @@ const TICK = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24"
 const ICON_TRASH = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>';
 
 function openStudy() {
-  if (busy) return;
+  if (state.busy) return;
   closeViewer();
   $("workspace").classList.add("hidden");
   $("study").classList.remove("hidden");
@@ -1026,10 +1022,10 @@ async function openTest(id) {
 }
 
 /* ---- meniul de test nou ---- */
-function readyDocs() { return docsCache.filter((d) => d.status === "completed"); }
+function readyDocs() { return state.docsCache.filter((d) => d.status === "completed"); }
 function resetSetup() {
   const ready = readyDocs(), ids = new Set(ready.map((d) => d.id));
-  T.docs = new Set([...selected].filter((id) => ids.has(id)));
+  T.docs = new Set([...state.selected].filter((id) => ids.has(id)));
   if (!T.docs.size && ready.length === 1) T.docs.add(ready[0].id);
 }
 function newTest() {
