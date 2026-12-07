@@ -5,11 +5,11 @@ import { renderMd } from "./markdown";
 import { startBackground } from "./background";
 import { startHolograms } from "./holograms";
 import { runDemo, stopDemo, startLanding } from "./landing";
+import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
-let token = null, history = [], pollTimer = null, busy = false, authMode = "login";
+let history = [], pollTimer = null, busy = false, authMode = "login";
 let docsCache = [], seenDocs = new Set(), lastStatus = new Map(), selected = new Set();
 let currentConv = null, convs = [];
-try { token = localStorage.getItem("token"); } catch (_) {}
 
 
 startBackground();
@@ -17,26 +17,6 @@ startBackground();
 startHolograms();
 
 startLanding();
-
-/* ================= API ================= */
-function niceError(detail) {
-  if (Array.isArray(detail)) return detail.map((d) => d.msg || JSON.stringify(d)).join("; ");
-  const map = { "Email already registered": "Există deja un cont cu acest email.", "Not authenticated": "Trebuie să fii autentificat." };
-  return map[detail] || detail;
-}
-async function api(path, opts = {}) {
-  const headers = Object.assign({}, opts.headers || {});
-  if (token) headers.Authorization = "Bearer " + token;
-  const res = await fetch(path, Object.assign({}, opts, { headers }));
-  if (res.status === 401 && token) { logout(); throw new Error("Sesiunea a expirat. Intră din nou în cont."); }
-  if (!res.ok) {
-    let detail = res.statusText;
-    try { detail = niceError((await res.json()).detail); } catch (_) {}
-    throw new Error(detail || "Eroare " + res.status);
-  }
-  return res.status === 204 ? null : res;
-}
-
 
 /* ================= Auth ================= */
 function setMode(mode) {
@@ -63,8 +43,7 @@ $("password").addEventListener("input", (e) => {
 
 async function login(email, password) {
   const res = await api("/auth/token", { method: "POST", body: new URLSearchParams({ username: email, password }) });
-  token = (await res.json()).access_token;
-  try { localStorage.setItem("token", token); } catch (_) {}
+  setToken((await res.json()).access_token);
   await showApp();
 }
 $("authForm").onsubmit = async (e) => {
@@ -83,8 +62,7 @@ $("authForm").onsubmit = async (e) => {
 };
 
 function logout() {
-  token = null; history = []; selected.clear(); seenDocs.clear(); lastStatus.clear(); currentConv = null; convs = []; closeViewer();
-  try { localStorage.removeItem("token"); } catch (_) {}
+  setToken(null); history = []; selected.clear(); seenDocs.clear(); lastStatus.clear(); currentConv = null; convs = []; closeViewer();
   clearTimeout(pollTimer);
   document.body.classList.remove("in-app");
   closeStudy(true); Object.assign(T, { tests: [], cur: null, run: null, result: null, view: "setup" });
@@ -113,7 +91,7 @@ const STATUS = { pending: "în așteptare", processing: "se indexează", complet
 async function loadDocs(first = false) {
   clearTimeout(pollTimer);
   let docs;
-  try { docs = await (await api("/documents")).json(); } catch (e) { if (token) toast(e.message, "err"); return; }
+  try { docs = await (await api("/documents")).json(); } catch (e) { if (getToken()) toast(e.message, "err"); return; }
   docsCache = docs;
   for (const d of docs) {
     const prev = lastStatus.get(d.id);
@@ -198,7 +176,7 @@ function uploadFile(file) {
   return new Promise((resolve) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", "/documents/upload");
-    xhr.setRequestHeader("Authorization", "Bearer " + token);
+    xhr.setRequestHeader("Authorization", "Bearer " + getToken());
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) { const p = Math.round((e.loaded / e.total) * 100); row.querySelector("i").style.width = p + "%"; row.querySelector(".pct").textContent = p + "%"; } };
     const finish = (ok, msg) => {
       row.querySelector(".pct").textContent = ok ? "✓" : "✕";
@@ -1314,5 +1292,6 @@ function burst() {
 document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { e.preventDefault(); $("file").click(); } });
 
 /* ================= Boot ================= */
-if (token) showApp().catch((e) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
+setUnauthorizedHandler(logout);
+if (getToken()) showApp().catch((e) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
 else runDemo();
