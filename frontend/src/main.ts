@@ -6,6 +6,7 @@ import { startBackground } from "./background";
 import { startHolograms } from "./holograms";
 import { runDemo, stopDemo, startLanding } from "./landing";
 import { state, sourcesOf } from "./state";
+import { initVoice } from "./voice";
 import { initViewer, showSource, closeViewer, viewerOpen } from "./viewer";
 import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
@@ -358,50 +359,6 @@ function updateSend() { $("send").disabled = state.busy || !q.value.trim(); }
 q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(200, q.scrollHeight) + "px"; updateSend(); });
 q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } });
 
-/* ================= Dictare vocală ================= */
-// Înregistrăm în browser și trimitem la /speech/transcribe (Whisper detectează singur limba).
-const mic = $("mic");
-let rec = null, recStream = null, recChunks = [], recTimer = null;
-if (!(navigator.mediaDevices && window.MediaRecorder)) mic.classList.add("hidden");
-mic.onclick = () => (rec ? stopRec() : startRec());
-
-async function startRec() {
-  try { recStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
-  catch (_) { toast("Permite accesul la microfon din bara de adrese a browserului.", "err"); return; }
-  const type = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
-  rec = new MediaRecorder(recStream, type ? { mimeType: type } : undefined);
-  recChunks = [];
-  rec.ondataavailable = (e) => { if (e.data.size) recChunks.push(e.data); };
-  rec.onstop = onRecStop;
-  rec.start();
-  const t0 = Date.now();
-  mic.classList.add("rec"); mic.setAttribute("aria-label", "Oprește înregistrarea"); mic.title = "Apasă ca să oprești";
-  $("micTime").textContent = "0:00";
-  recTimer = setInterval(() => {
-    const s = Math.floor((Date.now() - t0) / 1000);
-    $("micTime").textContent = Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-    if (s >= 90) stopRec();
-  }, 250);
-}
-function stopRec() { if (rec && rec.state !== "inactive") rec.stop(); }
-
-async function onRecStop() {
-  clearInterval(recTimer);
-  recStream.getTracks().forEach((t) => t.stop());
-  const type = rec.mimeType || "audio/webm"; rec = null;
-  mic.classList.remove("rec"); mic.classList.add("busy"); mic.disabled = true;
-  try {
-    const blob = new Blob(recChunks, { type });
-    if (blob.size < 1500) throw new Error("Nu am auzit nimic. Apasă pe microfon, vorbește, apoi apasă din nou.");
-    const ext = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-    const fd = new FormData(); fd.append("audio", blob, "dictare." + ext);
-    const out = await (await api("/speech/transcribe", { method: "POST", body: fd })).json();
-    if (!out.text) throw new Error("Nu am înțeles. Încearcă din nou, mai aproape de microfon.");
-    q.value = (q.value.trim() ? q.value.trimEnd() + " " : "") + out.text;
-    q.dispatchEvent(new Event("input")); q.focus();
-  } catch (e) { toast(e.message, "err"); }
-  finally { mic.classList.remove("busy"); mic.disabled = false; mic.setAttribute("aria-label", "Dictează întrebarea"); mic.title = "Dictează întrebarea (română, engleză sau orice altă limbă)"; }
-}
 $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || state.busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
 $("newChat").onclick = () => openPicker("new");
 $("newChatSide").onclick = () => openPicker("new");
@@ -1235,6 +1192,7 @@ document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]"
 
 /* ================= Boot ================= */
 initViewer();
+initVoice();
 setUnauthorizedHandler(logout);
 if (getToken()) showApp().catch((e) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
 else runDemo();
