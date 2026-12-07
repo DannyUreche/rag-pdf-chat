@@ -1,6 +1,7 @@
 // @ts-nocheck -- moved over from the old inline script; each part gets real types as it moves into its own module
 import "./styles.css";
 import { $, reduceMotion, sleep, esc, fmt, IC, ICON_SPARK, animateNum, timeAgo, dayGroup, toast } from "./util";
+import { renderMd } from "./markdown";
 
 let token = null, history = [], pollTimer = null, busy = false, authMode = "login";
 let docsCache = [], seenDocs = new Set(), lastStatus = new Map(), selected = new Set();
@@ -711,37 +712,6 @@ $("authForm").addEventListener("pointermove", (e) => {
   const r = e.currentTarget.getBoundingClientRect();
   e.currentTarget.style.setProperty("--mx", e.clientX - r.left + "px"); e.currentTarget.style.setProperty("--my", e.clientY - r.top + "px");
 });
-
-/* ================= Markdown-lite (safe: everything is escaped first) ================= */
-function inline(s) {
-  return s
-    .replace(/`([^`]+)`/g, "<code>$1</code>")
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
-    .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
-    .replace(/[\[【［]\s*(\d{1,2})\s*[\]】］]/g, '<span class="cite" data-n="$1">$1</span>')
-    .replace(/[【［〔]\s*(<span class="cite" data-n="\d+">\d+<\/span>)\s*[】］〕]/g, "$1"); // the model sometimes wraps [1] in 【 】
-}
-function renderMd(src) {
-  const parts = esc(src).split(/```/);
-  let html = "";
-  parts.forEach((part, idx) => {
-    if (idx % 2 === 1) { html += `<pre><code>${part.replace(/^\w*\n/, "")}</code></pre>`; return; }
-    const lines = part.split("\n"); let list = null, para = [];
-    const flushP = () => { if (para.length) { html += `<p>${inline(para.join("<br>"))}</p>`; para = []; } };
-    const flushL = () => { if (list) { html += `<${list.t}>${list.items.map((x) => `<li>${inline(x)}</li>`).join("")}</${list.t}>`; list = null; } };
-    for (const raw of lines) {
-      const line = raw.trimEnd();
-      let m;
-      if (!line.trim()) { flushP(); flushL(); continue; }
-      if ((m = line.match(/^\s*#{1,6}\s+(.*)$/))) { flushP(); flushL(); html += `<h4>${inline(m[1])}</h4>`; continue; }
-      if ((m = line.match(/^\s*[-*•]\s+(.*)$/))) { flushP(); if (!list || list.t !== "ul") { flushL(); list = { t: "ul", items: [] }; } list.items.push(m[1]); continue; }
-      if ((m = line.match(/^\s*\d+[.)]\s+(.*)$/))) { flushP(); if (!list || list.t !== "ol") { flushL(); list = { t: "ol", items: [] }; } list.items.push(m[1]); continue; }
-      flushL(); para.push(line);
-    }
-    flushP(); flushL();
-  });
-  return html;
-}
 
 /* ================= API ================= */
 function niceError(detail) {
