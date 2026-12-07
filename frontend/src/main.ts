@@ -2,6 +2,7 @@
 import "./styles.css";
 import { $, reduceMotion, sleep, esc, fmt, IC, ICON_SPARK, animateNum, timeAgo, dayGroup, toast } from "./util";
 import { renderMd } from "./markdown";
+import { startBackground } from "./background";
 
 let token = null, history = [], pollTimer = null, busy = false, authMode = "login";
 let docsCache = [], seenDocs = new Set(), lastStatus = new Map(), selected = new Set();
@@ -9,54 +10,7 @@ let currentConv = null, convs = [];
 try { token = localStorage.getItem("token"); } catch (_) {}
 
 
-/* ================= Vector-space background ================= */
-(function space() {
-  const c = $("space"), ctx = c.getContext("2d");
-  let W, H, pts = [], mouse = { x: -999, y: -999 }, pulses = [], dpr = Math.min(devicePixelRatio || 1, 2);
-  function resize() {
-    W = innerWidth; H = innerHeight; c.width = W * dpr; c.height = H * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    const n = Math.round(Math.min(110, (W * H) / 15000));
-    pts = Array.from({ length: n }, () => ({ x: Math.random() * W, y: Math.random() * H, vx: (Math.random() - .5) * .25, vy: (Math.random() - .5) * .25, r: Math.random() * 1.6 + .6, h: Math.random() }));
-  }
-  addEventListener("resize", resize); resize();
-  addEventListener("pointermove", (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
-  const col = (h, a) => { const r = Math.round(139 + (34 - 139) * h), g = Math.round(92 + (211 - 92) * h), b = Math.round(246 + (238 - 246) * h); return `rgba(${r},${g},${b},${a})`; };
-  function query() {
-    // simulates a "nearest neighbours" lookup: one point lights up its 4 closest neighbours
-    const p = pts[(Math.random() * pts.length) | 0];
-    const near = pts.filter((q) => q !== p).sort((a, b) => Math.hypot(a.x - p.x, a.y - p.y) - Math.hypot(b.x - p.x, b.y - p.y)).slice(0, 4);
-    pulses.push({ p, near, t: 0 });
-  }
-  if (!reduceMotion) setInterval(query, 1400);
-  function frame() {
-    ctx.clearRect(0, 0, W, H);
-    for (const p of pts) {
-      if (!reduceMotion) { p.x += p.vx; p.y += p.vy; }
-      if (p.x < 0 || p.x > W) p.vx *= -1; if (p.y < 0 || p.y > H) p.vy *= -1;
-      const dm = Math.hypot(p.x - mouse.x, p.y - mouse.y);
-      if (dm < 160) { p.x += (mouse.x - p.x) * .004; p.y += (mouse.y - p.y) * .004; }
-    }
-    for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
-      const a = pts[i], b = pts[j], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (d < 130) { ctx.strokeStyle = col((a.h + b.h) / 2, (1 - d / 130) * .16); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); }
-    }
-    for (const p of pts) {
-      const near = Math.hypot(p.x - mouse.x, p.y - mouse.y) < 160;
-      ctx.fillStyle = col(p.h, near ? .95 : .55); ctx.beginPath(); ctx.arc(p.x, p.y, p.r + (near ? .8 : 0), 0, 7); ctx.fill();
-    }
-    pulses = pulses.filter((q) => q.t < 1);
-    for (const q of pulses) {
-      q.t += .012; const a = Math.sin(q.t * Math.PI);
-      ctx.strokeStyle = `rgba(34,211,238,${a * .7})`; ctx.lineWidth = 1.2;
-      for (const n of q.near) { ctx.beginPath(); ctx.moveTo(q.p.x, q.p.y); ctx.lineTo(n.x, n.y); ctx.stroke();
-        ctx.fillStyle = `rgba(165,243,252,${a})`; ctx.beginPath(); ctx.arc(n.x, n.y, 2.6, 0, 7); ctx.fill(); }
-      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.beginPath(); ctx.arc(q.p.x, q.p.y, 3.4, 0, 7); ctx.fill();
-      ctx.strokeStyle = `rgba(139,92,246,${a * .6})`; ctx.beginPath(); ctx.arc(q.p.x, q.p.y, 6 + q.t * 26, 0, 7); ctx.stroke();
-    }
-    requestAnimationFrame(frame);
-  }
-  frame();
-})();
+startBackground();
 
 /* ================= Welcome: 3D holograms that rise from a projector on each side ================= */
 (function holo() {
