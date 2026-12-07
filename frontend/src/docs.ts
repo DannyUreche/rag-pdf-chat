@@ -3,7 +3,8 @@ import { $, esc, fmt, animateNum, tgt, toast } from "./util";
 import { api, apiJson, getToken, niceError } from "./api";
 import { state } from "./state";
 import { setSideTab } from "./sidebar";
-import { welcomeIntro, renderChatHead, renderConvs, syncConvDocs, logout } from "./main";
+import { renderChatHead, renderConvs, syncConvDocs } from "./convs";
+import { welcomeIntro, logout } from "./main";
 import type { Doc, DocStatus } from "./types";
 
 /** The documents that finished indexing and can be asked about. */

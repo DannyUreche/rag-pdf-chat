@@ -12,6 +12,7 @@ import { setSideTab, initSidebar } from "./sidebar";
 import { readyDocs, docName, docSummary, loadDocs, renderDocs, initDocs } from "./docs";
 import { initPicker, openPicker, closePicker, pickerOpen } from "./picker";
 import { initProjects, projectOf, loadProjects, setProject, projectDocs, renderProjBar, createProject, closeProjMenu } from "./projects";
+import { initConvs, loadConvs, renderConvs, renderChatHead, closeConvMenu } from "./convs";
 import { initViewer, showSource, closeViewer, viewerOpen } from "./viewer";
 import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
@@ -141,9 +142,9 @@ $("messages").addEventListener("mouseout", (e) => {
   c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`)?.classList.remove("hl");
 });
 
-const scrollDown = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
+export const scrollDown = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
 
-function addUser(text) {
+export function addUser(text) {
   $("messages").querySelector(".welcome")?.remove();
   const el = document.createElement("div"); el.className = "msg user";
   el.innerHTML = `<div class="bubble">${esc(text)}</div>`;
@@ -238,263 +239,11 @@ q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e
 
 $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || state.busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
 
-function finishAnswer(el, answer, sources, question = "") {
+export function finishAnswer(el, answer, sources, question = "") {
   sourcesOf.set(el, sources);
   el.dataset.raw = answer;
   renderSources(el, sources, question);
   el.querySelector(".content").insertAdjacentHTML("beforeend", `<div class="msg-tools"><button class="icon-btn" data-copy title="Copiază" aria-label="Copiază răspunsul"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>`);
-}
-
-/* ================= Conversații salvate ================= */
-async function loadConvs() {
-  try { state.convs = await (await api("/conversations")).json(); } catch (_) { return; }
-  renderConvs();
-}
-const convMenu = { el: null, id: null, btn: null };
-function convRow(c, i) {
-  const sm = docSummary(c.document_ids);
-  return `<div class="conv ${state.currentConv?.id === c.id ? "active" : ""}${c.unread ? " unread" : ""}${c.archived ? " archived" : ""}" data-conv="${esc(c.id)}" role="button" tabindex="0" style="animation-delay:${Math.min(i, 12) * 25}ms">
-      <div class="ct" title="${esc(c.title)}">${c.pinned ? '<svg class="pin" width="11" height="11" viewBox="0 0 24 24" fill="currentColor" aria-label="Fixată"><path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5-1-1 5-5-4-4 2-2 5 1 4-4z"/></svg>' : ""}${esc(c.title)}</div>
-      <div class="cm">${sm.pdf ? '<span class="pd">PDF</span>' : "✦"}<span class="nm">${esc(sm.text)}</span><span>· ${timeAgo(c.updated_at)}</span></div>
-      <button class="icon-btn" data-conv-menu title="Opțiuni" aria-label="Opțiuni pentru conversație" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
-    </div>`;
-}
-export function renderConvs() {
-  const box = $("convs"); if (!box) return;
-  if (document.activeElement?.matches("#convs .title-edit")) return; // don't wipe a title being typed; it redraws when done
-  const scope = state.convs.filter((c) => !state.activeProject || c.project_id === state.activeProject); // only the open project's conversations
-  const live = scope.filter((c) => !c.archived);
-  $("convBadge").textContent = live.length || "";
-  const term = $("convSearch").value.trim().toLowerCase();
-  const match = (c) => !term || c.title.toLowerCase().includes(term);
-  const rank = (c) => (c.pinned ? 0 : c.section ? 1 : 2); // pinned first, then sections A-Z, then the rest newest first
-  const list = live.filter(match).sort((a, b) => rank(a) - rank(b) || (rank(a) === 1 ? a.section.localeCompare(b.section, "ro") : 0));
-  const arch = scope.filter((c) => c.archived && match(c));
-  if (!scope.length && state.activeProject) {
-    box.innerHTML = `<div class="empty-convs"><div class="bub">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}</div>Nicio conversație în „${esc(projectOf(state.activeProject)?.name || "")}” încă.<br>Pune o întrebare și o salvez aici.</div>`;
-    return;
-  }
-  if (!state.convs.length) {
-    box.innerHTML = `<div class="empty-convs"><div class="bub"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg></div>Nicio conversație încă.<br>Pune o întrebare și o salvez automat aici.</div>`;
-    return;
-  }
-  let html = "", last = "";
-  if (!list.length) html = `<div class="empty-convs">${term ? "Nicio conversație nu se potrivește." : "Toate conversațiile sunt arhivate."}</div>`;
-  list.forEach((c, i) => {
-    const g = c.pinned ? "Fixate" : c.section ? "§" + c.section : dayGroup(c.updated_at);
-    if (g !== last) { html += g[0] === "§" ? `<div class="conv-group sec">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}${esc(c.section)}</div>` : `<div class="conv-group">${g}</div>`; last = g; }
-    html += convRow(c, i);
-  });
-  if (arch.length) {
-    const open = state.showArchived || !!term;
-    html += `<button type="button" class="arch-toggle${open ? " open" : ""}" data-arch-toggle aria-expanded="${open}">${IC('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>')}<span>Arhivate</span><b>${arch.length}</b><i>›</i></button>`;
-    if (open) html += arch.map(convRow).join("");
-  }
-  box.innerHTML = html;
-  if (convMenu.el) { // a menu stays open across redraws, pinned to the new copy of its button
-    const b = box.querySelector(`[data-conv="${CSS.escape(convMenu.id)}"] [data-conv-menu]`);
-    if (b) { convMenu.btn = b; b.closest(".conv").classList.add("menu-open"); } else closeConvMenu();
-  }
-}
-$("convSearch").addEventListener("input", renderConvs);
-$("convs").addEventListener("click", async (e) => {
-  if (e.target.closest("[data-arch-toggle]")) { state.showArchived = !state.showArchived; renderConvs(); return; }
-  const item = e.target.closest("[data-conv]"); if (!item) return;
-  const id = item.dataset.conv;
-  const mb = e.target.closest("[data-conv-menu]");
-  if (mb) { e.stopPropagation(); convMenu.id === id && convMenu.el ? closeConvMenu() : openConvMenu(id, mb); return; }
-  openConv(id);
-});
-async function deleteConv(id) {
-  if (!confirm("Ștergi conversația? Mesajele ei se pierd definitiv.")) return;
-  try {
-    await api("/conversations/" + id, { method: "DELETE" });
-    state.convs = state.convs.filter((c) => c.id !== id);
-    if (state.currentConv?.id === id) { state.currentConv = null; state.selected.clear(); renderDocs(); resetChat(); } else renderConvs();
-    toast("Conversație ștearsă.");
-  } catch (err) { toast(err.message, "err"); }
-}
-function convActions(c) { // the entries of a conversation's ⋯ menu, top to bottom
-  return [
-    { k: "unread", key: "U", label: c.unread ? "Marchează ca citită" : "Marchează ca necitită", icon: IC(c.unread ? '<path d="M20 6L9 17l-5-5"/>' : '<circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="9"/>'),
-      run: () => patchConv(c.id, { unread: !c.unread }) },
-    { k: "pin", key: "P", label: c.pinned ? "Anulează fixarea" : "Fixează", icon: IC('<path d="M16 3l5 5-3 1-4 4 1 5-2 2-4-4-5 5M8 12l-4-4 2-2 5 1 4-4"/>'),
-      run: () => patchConv(c.id, { pinned: !c.pinned }, c.pinned ? "Conversația nu mai e fixată." : "Conversație fixată sus în listă.") },
-    { k: "rename", key: "R", label: "Redenumește", icon: IC('<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/>'),
-      run: () => { const el = document.querySelector(`[data-conv="${CSS.escape(c.id)}"] .ct`); if (el) editTitle(el, c.id); } },
-    { k: "project", label: c.project_id ? "Mută în alt proiect" : "Adaugă în proiect", sub: () => projectActions(c), icon: IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><path d="M12 10v6M9 13h6"/>') },
-    { k: "section", label: "Mută în secțiune", sub: () => sectionActions(c), icon: IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>') },
-    { k: "archive", key: "A", label: c.archived ? "Scoate din arhivă" : "Arhivează", icon: IC('<rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/>'),
-      run: () => patchConv(c.id, { archived: !c.archived }, c.archived ? "Conversația s-a întors în listă." : "Conversație arhivată. O găsești jos, la Arhivate.") },
-    { sep: true },
-    { k: "delete", key: "D", label: "Șterge", danger: true, icon: IC('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'), run: () => deleteConv(c.id) },
-  ];
-}
-function projectActions(c) { // the "Adaugă în proiect" submenu: your state.projects, a new one, or none
-  const move = (p) => patchConv(c.id, { project_id: p ? p.id : "" }, p ? `Conversația e acum în proiectul „${p.name}”.` : "Conversația nu mai e într-un proiect.");
-  return [
-    { k: "back", label: "Înapoi", icon: IC('<path d="M15 18l-6-6 6-6"/>'), sub: () => convActions(c) },
-    { sep: true },
-    ...state.projects.map((p) => ({ k: "p:" + p.id, label: p.name, icon: IC(c.project_id === p.id ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'), run: () => c.project_id !== p.id && move(p) })),
-    { input: true, placeholder: state.projects.length ? "Sau un proiect nou…" : "Numele proiectului nou…", run: async (v) => { const p = await createProject(v); if (p) { renderProjBar(); move(p); } } },
-    ...(c.project_id ? [{ sep: true }, { k: "noproj", label: "Scoate din proiect", icon: IC('<path d="M18 6L6 18M6 6l12 12"/>'), run: () => move(null) }] : []),
-  ];
-}
-function sectionActions(c) { // the "Mută în secțiune" submenu: existing sections, a new one, or none
-  const names = [...new Set(state.convs.map((x) => x.section).filter(Boolean))].sort((a, b) => a.localeCompare(b, "ro"));
-  const move = (name) => patchConv(c.id, { section: name }, name ? `Conversația e acum în „${name}”.` : "Conversația nu mai e într-o secțiune.");
-  return [
-    { k: "back", label: "Înapoi", icon: IC('<path d="M15 18l-6-6 6-6"/>'), sub: () => convActions(c) },
-    { sep: true },
-    ...names.map((n) => ({ k: "s:" + n, label: n, icon: IC(c.section === n ? '<path d="M20 6L9 17l-5-5"/>' : '<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'), run: () => c.section !== n && move(n) })),
-    { input: true, placeholder: names.length ? "Sau o secțiune nouă…" : "Numele secțiunii noi…", run: (v) => { v = v.trim().slice(0, 60); if (v && v !== c.section) move(v); } },
-    ...(c.section ? [{ sep: true }, { k: "nosec", label: "Scoate din secțiune", icon: IC('<path d="M18 6L6 18M6 6l12 12"/>'), run: () => move("") }] : []),
-  ];
-}
-export function closeConvMenu(refocus) {
-  if (!convMenu.el) return;
-  convMenu.el.remove(); convMenu.btn?.closest(".conv")?.classList.remove("menu-open");
-  if (refocus) convMenu.btn?.focus();
-  convMenu.el = convMenu.id = convMenu.btn = null;
-}
-function openConvMenu(id, btn) {
-  closeConvMenu(); const c = state.convs.find((x) => x.id === id); if (!c) return;
-  let acts = []; const m = document.createElement("div");
-  m.className = "conv-menu"; m.setAttribute("role", "menu");
-  document.body.appendChild(m);
-  Object.assign(convMenu, { el: m, id, btn }); btn.closest(".conv").classList.add("menu-open");
-  const fill = (list) => { // draws a list of entries; submenus replace the list in place
-    acts = list;
-    m.innerHTML = list.map((a, i) => a.sep ? '<div class="cm-sep" role="separator"></div>'
-      : a.input ? `<div class="cm-input"><input data-i="${i}" maxlength="60" placeholder="${esc(a.placeholder)}" aria-label="${esc(a.placeholder)}"><kbd>↵</kbd></div>`
-      : `<button type="button" role="menuitem" class="cm-item${a.danger ? " danger" : ""}" data-i="${i}">${a.icon}<span>${esc(a.label)}</span>${a.sub && a.k !== "back" ? '<i class="cm-arrow">›</i>' : a.key ? `<kbd>${a.key}</kbd>` : ""}</button>`).join("");
-    placeConvMenu(); m.querySelector(".cm-item")?.focus();
-  };
-  const run = (a, v) => { if (!a || a.sep) return; if (a.sub) return fill(a.sub()); if (a.input && v === undefined) return; closeConvMenu(); a.run(v); };
-  m.onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) run(acts[+b.dataset.i]); };
-  m.onkeydown = (e) => {
-    const items = [...m.querySelectorAll(".cm-item, .cm-input input")], at = items.indexOf(document.activeElement);
-    if (e.target.matches(".cm-input input") && e.key !== "Escape" && e.key !== "ArrowDown" && e.key !== "ArrowUp") {
-      if (e.key === "Enter") { e.preventDefault(); run(acts[+e.target.dataset.i], e.target.value); }
-      e.stopPropagation(); return;
-    }
-    if (e.key === "Escape") { e.preventDefault(); closeConvMenu(true); }
-    else if (e.key === "ArrowRight" && acts[+document.activeElement.dataset?.i]?.sub) { e.preventDefault(); run(acts[+document.activeElement.dataset.i]); }
-    else if (e.key === "ArrowLeft" && acts[0]?.k === "back") { e.preventDefault(); run(acts[0]); }
-    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus(); }
-    else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { const a = acts.find((x) => x.key === e.key.toUpperCase()); if (a) { e.preventDefault(); run(a); } }
-    e.stopPropagation();
-  };
-  fill(convActions(c));
-}
-document.addEventListener("pointerdown", (e) => { if (convMenu.el && !convMenu.el.contains(e.target) && !e.target.closest("[data-conv-menu]")) closeConvMenu(); }, true);
-function placeConvMenu() { // under the ⋯ button, kept inside the screen
-  const m = convMenu.el; if (!m) return;
-  const r = convMenu.btn.getBoundingClientRect(), mw = m.offsetWidth, mh = m.offsetHeight;
-  m.style.left = Math.max(8, Math.min(innerWidth - mw - 8, r.right - 6)) + "px";
-  m.style.top = Math.max(8, Math.min(innerHeight - mh - 8, r.bottom + 4)) + "px";
-}
-addEventListener("resize", placeConvMenu); document.addEventListener("scroll", placeConvMenu, { capture: true, passive: true });
-$("convs").addEventListener("keydown", (e) => {
-  if (!e.target.matches("[data-conv]")) return;
-  if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openConv(e.target.dataset.conv); }
-  else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) { e.preventDefault(); openConvMenu(e.target.dataset.conv, e.target.querySelector("[data-conv-menu]")); }
-});
-$("convs").addEventListener("contextmenu", (e) => { // right click on a conversation opens its menu
-  const item = e.target.closest("[data-conv]"); if (!item || e.target.closest(".title-edit")) return;
-  e.preventDefault(); openConvMenu(item.dataset.conv, item.querySelector("[data-conv-menu]"));
-});
-
-async function openConv(id) {
-  if (state.busy) return;
-  try {
-    const c = await (await api("/conversations/" + id)).json();
-    state.currentConv = c;
-    if (c.unread) { c.unread = false; patchConv(id, { unread: false }); } // opening it means you've read it
-    state.selected.clear(); (c.document_ids || []).forEach((d) => { if (docName(d)) state.selected.add(d); });
-    renderDocs();
-    $("messages").innerHTML = "";
-    let lastQuestion = "";
-    for (const m of c.messages) {
-      if (m.role === "user") { addUser(m.content); lastQuestion = m.content; continue; }
-      const el = document.createElement("div"); el.className = "msg assistant";
-      el.innerHTML = `<div class="av">${ICON_SPARK}</div><div class="content"><div class="md"></div></div>`;
-      $("messages").appendChild(el);
-      el.querySelector(".md").innerHTML = renderMd(m.content);
-      finishAnswer(el, m.content, m.sources || [], lastQuestion);
-    }
-    if (!c.messages.length) resetChat();
-    renderChatHead(); renderConvs(); scrollDown(); q.focus();
-  } catch (err) { toast(err.message, "err"); }
-}
-
-export function renderChatHead() {
-  const head = $("chatHead"); if (!head) return;
-  if (!state.docsCache.some((d) => d.status === "completed")) { head.innerHTML = ""; return; }
-  const ids = state.currentConv ? state.currentConv.document_ids : (state.selected.size ? [...state.selected] : null);
-  const chips = ids && ids.length
-    ? ids.map((id) => `<span class="chip"><span class="pd">PDF</span><span title="${esc(docName(id) || "document șters")}">${esc(docName(id) || "document șters")}</span></span>`).join("")
-    : '<span class="chip all"><span>✦ Toate documentele</span></span>';
-  const proj = projectOf(state.currentConv ? state.currentConv.project_id : state.activeProject); // the project this chat belongs to
-  const projChip = proj ? `<button class="ch-proj" id="chProj" type="button" title="Deschide proiectul „${esc(proj.name)}”">${IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>')}<span>${esc(proj.name)}</span></button><span class="ch-sep">/</span>` : "";
-  head.innerHTML = `<div class="ch-title"><span class="ch-dot"></span>${projChip}<b class="${state.currentConv ? "ch-name" : ""}" ${state.currentConv ? 'id="convTitle" tabindex="0" role="button" title="Click ca să redenumești conversația"' : ""}>${esc(state.currentConv ? state.currentConv.title : "Conversație nouă")}</b>${state.currentConv ? '<span class="saved">✓ salvată</span><button class="ch-export" id="exportConv" type="button" title="Descarcă conversația ca fișier Markdown"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Exportă</button>' : ""}</div>
-    <div class="ch-docs"><span class="lbl">Vorbești cu</span>${chips}<button class="ch-change" id="changeDocs" type="button">schimbă</button></div>`;
-  $("changeDocs").onclick = () => openPicker("change");
-  if ($("exportConv")) $("exportConv").onclick = exportConv;
-  if ($("chProj")) $("chProj").onclick = () => { setSideTab("chats"); if (state.activeProject !== proj.id) setProject(proj.id); };
-  const t = $("convTitle");
-  if (t) { t.onclick = () => editTitle(t, state.currentConv.id); t.onkeydown = (e) => { if (e.key === "Enter" || e.key === "F2") { e.preventDefault(); editTitle(t, state.currentConv.id); } }; }
-}
-async function patchConv(id, body, done) { // saves a change to a conversation and shows it everywhere at once
-  try {
-    const c = await (await api("/conversations/" + id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-    state.convs = state.convs.map((x) => (x.id === id ? { ...x, ...c } : x));
-    if (state.currentConv?.id === id) state.currentConv = { ...state.currentConv, ...c };
-    renderChatHead(); renderConvs(); if (done) toast(done);
-    return c;
-  } catch (err) { toast(err.message, "err"); }
-}
-function renameConv(id, title) {
-  title = title.trim().slice(0, 200); const old = state.convs.find((c) => c.id === id);
-  if (!title || title === old?.title) return;
-  return patchConv(id, { title }, "Conversația a fost redenumită.");
-}
-function editTitle(el, id) { // the title turns into a text box: Enter saves, Esc cancels
-  if (el.querySelector("input")) return;
-  const old = el.textContent, html = el.innerHTML, inp = document.createElement("input");
-  inp.className = "title-edit"; inp.value = old; inp.maxLength = 200; inp.setAttribute("aria-label", "Titlul conversației");
-  el.textContent = ""; el.appendChild(inp); inp.focus(); inp.select();
-  let done = false;
-  const finish = (save) => { if (done) return; done = true; const v = inp.value; el.innerHTML = html; if (save) renameConv(id, v); renderConvs(); };
-  inp.onkeydown = (e) => { e.stopPropagation(); if (e.key === "Enter") { e.preventDefault(); finish(true); } else if (e.key === "Escape") { e.preventDefault(); finish(false); } };
-  inp.onclick = (e) => e.stopPropagation();
-  inp.onblur = () => finish(true);
-}
-async function exportConv() { // the whole conversation as a Markdown file, with the pages each answer came from
-  if (!state.currentConv) return;
-  try {
-    const c = await (await api("/conversations/" + state.currentConv.id)).json();
-    const docs = (c.document_ids || []).map((id) => docName(id) || "document șters");
-    const lines = [`# ${c.title}`, "", `_Exportat din Lumen pe ${new Date().toLocaleString("ro-RO")}_`, "", `**Documente:** ${docs.length ? docs.join(", ") : "toate documentele"}`, ""];
-    for (const m of c.messages) {
-      lines.push("---", "", m.role === "user" ? "### Tu" : "### Lumen", "", m.content.trim(), "");
-      const src = [...new Map((m.sources || []).map((x) => [`${x.filename}|${x.page_number}`, x])).values()];
-      if (m.role !== "user" && src.length) lines.push("**Surse:** " + src.map((x) => `${x.filename}${x.page_number ? `, p. ${x.page_number}` : ""}`).join(" · "), "");
-    }
-    const name = (c.title || "conversatie").normalize("NFD").replace(/\p{M}/gu, "").replace(/[^\w-]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 60) || "conversatie";
-    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join(String.fromCharCode(10))], { type: "text/markdown;charset=utf-8" })); a.download = name + ".md";
-    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
-    toast("Conversația a fost descărcată.");
-  } catch (err) { toast(err.message, "err"); }
-}
-export async function syncConvDocs() {
-  if (!state.currentConv) return;
-  try {
-    const body = state.selected.size ? { document_ids: [...state.selected] } : { all_documents: true };
-    state.currentConv = await (await api("/conversations/" + state.currentConv.id, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })).json();
-    state.convs = state.convs.map((c) => (c.id === state.currentConv.id ? state.currentConv : c));
-    renderChatHead(); renderConvs();
-  } catch (err) { toast(err.message, "err"); }
 }
 
 document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the conversations, / jumps to the question box
@@ -516,6 +265,7 @@ initSidebar();
 initDocs();
 initPicker();
 initProjects();
+initConvs();
 initViewer();
 initVoice();
 initStudy();
