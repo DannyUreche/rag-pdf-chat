@@ -10,6 +10,7 @@ import { initVoice } from "./voice";
 import { initStudy, openStudy, closeStudy, resetStudy, studyOpen } from "./study";
 import { setSideTab, initSidebar } from "./sidebar";
 import { readyDocs, docName, docSummary, loadDocs, renderDocs, initDocs } from "./docs";
+import { initPicker, openPicker, closePicker, pickerOpen } from "./picker";
 import { initViewer, showSource, closeViewer, viewerOpen } from "./viewer";
 import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
@@ -99,7 +100,7 @@ export function welcomeIntro() {
   return `<p>${state.docsCache.some((d) => d.status === "completed") ? "Alege PDF-ul despre care vrei să vorbim, apoi pune o întrebare sau pornește de la o sugestie. Îți arăt mereu de unde am luat răspunsul." : "Încarcă un PDF din panoul „Documente” din stânga. După ce apare „gata”, îl alegi aici și îl poți întreba orice."}</p>
     <button class="btn btn-primary welcome-upload" data-pick-pdf><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>${state.selected.size ? `PDF: ${esc(docSummary([...state.selected]).text)} · schimbă` : "Alege PDF-ul"}</button>`;
 }
-function resetChat() {
+export function resetChat() {
   state.history = []; renderChatHead(); renderConvs();
   $("messages").innerHTML = `<div class="welcome">
     <div class="orb"></div>
@@ -235,8 +236,6 @@ q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Ma
 q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } });
 
 $("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || state.busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
-$("newChat").onclick = () => openPicker("new");
-$("newChatSide").onclick = () => openPicker("new");
 
 function finishAnswer(el, answer, sources, question = "") {
   sourcesOf.set(el, sources);
@@ -265,7 +264,7 @@ function setProject(id) { // which project the sidebar shows; null = every conve
   }
   renderProjBar(); renderConvs(); renderChatHead();
 }
-function projectDocs(id = state.activeProject) { // the project's PDFs that are processed and still exist
+export function projectDocs(id = state.activeProject) { // the project's PDFs that are processed and still exist
   const p = projectOf(id); if (!p) return [];
   return p.document_ids.filter((d) => state.docsCache.some((x) => x.id === d && x.status === "completed"));
 }
@@ -629,44 +628,6 @@ export async function syncConvDocs() {
   } catch (err) { toast(err.message, "err"); }
 }
 
-/* ---- alegerea PDF-urilor pentru o conversație ---- */
-let pickMode = "new", picked = new Set();
-function openPicker(mode) {
-  if (state.busy) return;
-  const ready = state.docsCache.filter((d) => d.status === "completed");
-  if (!ready.length) { toast("Încarcă mai întâi un PDF și așteaptă să apară „gata”.", "err"); setSideTab("docs"); return; }
-  pickMode = mode;
-  picked = new Set(mode === "change" ? [...state.selected] : projectDocs().length ? projectDocs() : ready.length === 1 ? [ready[0].id] : []);
-  $("pickTitle").innerHTML = mode === "new" ? "Despre ce <em>vorbim</em>?" : "Schimbă <em>documentele</em>";
-  $("pickSub").textContent = mode === "new" ? "Alege PDF-ul (sau mai multe) pentru conversația nouă. Răspunsurile vor veni doar din ele." : "Alege în ce documente caut de acum înainte în această conversație.";
-  $("pickGo").textContent = mode === "new" ? "Începe conversația" : "Salvează";
-  renderPicker();
-  $("picker").classList.remove("hidden");
-  setTimeout(() => $("pickList").querySelector(".pick")?.focus(), 50);
-}
-function renderPicker() {
-  const ready = state.docsCache.filter((d) => d.status === "completed");
-  const tick = '<span class="tick"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>';
-  $("pickList").innerHTML = (ready.length > 1 ? `<button type="button" class="pick ${picked.size ? "" : "on"}" data-pick="*"><span class="pa"><svg width="17" height="17" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></span><span class="pi"><b>Toate documentele</b><small>Caut în toate cele ${ready.length} PDF-uri</small></span>${tick}</button>` : "")
-    + ready.map((d, i) => `<button type="button" class="pick ${picked.has(d.id) ? "on" : ""}" data-pick="${esc(d.id)}" style="animation-delay:${(i + 1) * 40}ms"><span class="pf"><b>PDF</b></span><span class="pi"><b title="${esc(d.filename)}">${esc(d.filename)}</b><small>${fmt(d.num_pages)} pagini · ${fmt(d.num_chunks)} fragmente</small></span>${tick}</button>`).join("");
-}
-$("pickList").addEventListener("click", (e) => {
-  const b = e.target.closest("[data-pick]"); if (!b) return;
-  const id = b.dataset.pick;
-  if (id === "*") picked.clear(); else picked.has(id) ? picked.delete(id) : picked.add(id);
-  renderPicker();
-  $("pickList").querySelector(`[data-pick="${CSS.escape(id)}"]`)?.focus();
-});
-const closePicker = () => $("picker").classList.add("hidden");
-$("pickCancel").onclick = closePicker;
-$("picker").addEventListener("click", (e) => { if (e.target.id === "picker") closePicker(); });
-$("pickGo").onclick = () => {
-  state.selected.clear(); picked.forEach((id) => state.selected.add(id));
-  closePicker();
-  if (pickMode === "new") { state.currentConv = null; renderDocs(); resetChat(); setSideTab("chats"); q.focus(); }
-  else { renderDocs(); syncConvDocs(); }
-};
-
 document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the conversations, / jumps to the question box
   if ($("app").classList.contains("hidden") || studyOpen()) return;
   if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setSideTab("chats"); $("convSearch").focus(); $("convSearch").select(); return; }
@@ -674,7 +635,7 @@ document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the 
 });
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape") return;
-  if (!$("picker").classList.contains("hidden")) closePicker();
+  if (pickerOpen()) closePicker();
   else if (viewerOpen()) closeViewer();
 });
 
@@ -684,6 +645,7 @@ document.addEventListener("keydown", (e) => {
 /* ================= Boot ================= */
 initSidebar();
 initDocs();
+initPicker();
 initViewer();
 initVoice();
 initStudy();
