@@ -206,7 +206,7 @@ flowchart LR
 | **LLM** | Groq (`openai/gpt-oss-120b`), any OpenAI-compatible API, Claude, Ollama |
 | **Voice** | Whisper (`whisper-large-v3-turbo` on Groq) |
 | **Security** | JWT (OAuth2 password flow), bcrypt |
-| **Frontend** | Plain HTML + CSS + JavaScript, no framework, served by FastAPI |
+| **Frontend** | TypeScript (strict) in small modules, no framework, built with Vite; tested with Vitest. The built files are served by FastAPI |
 | **Infrastructure** | Docker Compose, Cloudflare tunnel, pytest |
 
 ## 📡 API
@@ -277,6 +277,25 @@ pytest
 
 Unit tests cover text chunking, security (passwords, JWT), prompt building, PDF highlighting, transcription and test generation (parsing, proofreading, scoring). `tests/test_api.py` runs the whole flow: register → log in → upload → indexing → search → chat → scored tests → user isolation → delete. It only runs against a database whose name ends in `_test` (`rag_test` by default) and skips any other database, so it can never wipe real data.
 
+The frontend has its own type check and unit tests (Markdown rendering, citations, formatting, source ranking):
+
+```powershell
+cd frontend
+npm install
+npm test            # Vitest
+npm run typecheck   # tsc, strict mode
+```
+
+### Working on the frontend
+
+Docker builds the frontend for you, so you only need Node.js 22+ to change it. With the API running on port 8000:
+
+```powershell
+cd frontend
+npm run dev         # http://localhost:5173, reloads on every save; API calls go to localhost:8000
+npm run build       # writes app/static, which FastAPI serves
+```
+
 ## 📁 Project layout
 
 ```
@@ -290,8 +309,12 @@ app/
 ├── rag.py             vector search and answer generation
 ├── pdf_view.py        page rendering and cited-passage highlighting
 ├── study.py           test generation, proofreading and scoring
-├── routers/           auth, users, documents, chat, conversations, study, speech
-└── static/index.html  web interface
+├── routers/           auth, users, documents, chat, conversations, projects, study, speech
+└── static/            the built frontend (generated, not in git)
+frontend/
+├── index.html         page markup
+└── src/               TypeScript modules: api, state, auth, docs, chat, convs, projects,
+                       picker, viewer, voice, study, landing, background, holograms; tests in __tests__/
 tests/                 pytest
 docs/screenshots/      the screenshots in this README
 ```
