@@ -9,7 +9,7 @@ import { state, sourcesOf } from "./state";
 import { initVoice } from "./voice";
 import { initStudy, openStudy, closeStudy, resetStudy, studyOpen } from "./study";
 import { setSideTab, initSidebar } from "./sidebar";
-import { readyDocs, docName, docSummary } from "./docs";
+import { readyDocs, docName, docSummary, loadDocs, renderDocs, initDocs } from "./docs";
 import { initViewer, showSource, closeViewer, viewerOpen } from "./viewer";
 import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
 
@@ -64,7 +64,7 @@ $("authForm").onsubmit = async (e) => {
   finally { btn.disabled = false; btn.innerHTML = old; }
 };
 
-function logout() {
+export function logout() {
   setToken(null); state.history = []; state.selected.clear(); state.seenDocs.clear(); state.lastStatus.clear(); state.currentConv = null; state.convs = []; closeViewer();
   clearTimeout(state.pollTimer);
   document.body.classList.remove("in-app");
@@ -88,134 +88,6 @@ async function showApp() {
   if (location.hash === "#studiu") openStudy(); else $("question").focus();
 }
 
-/* ================= Documents ================= */
-const STATUS = { pending: "în așteptare", processing: "se indexează", completed: "gata", failed: "eșuat" };
-
-async function loadDocs(first = false) {
-  clearTimeout(state.pollTimer);
-  let docs;
-  try { docs = await (await api("/documents")).json(); } catch (e) { if (getToken()) toast(e.message, "err"); return; }
-  state.docsCache = docs;
-  for (const d of docs) {
-    const prev = state.lastStatus.get(d.id);
-    if (!first && prev && prev !== d.status) {
-      if (d.status === "completed") toast(`„${d.filename}” e gata. Poți pune întrebări! ✨`);
-      if (d.status === "failed") toast(`„${d.filename}” nu a putut fi procesat.`, "err");
-    }
-    state.lastStatus.set(d.id, d.status);
-  }
-  for (const id of [...state.selected]) if (!docs.some((d) => d.id === id && d.status === "completed")) state.selected.delete(id);
-  renderDocs();
-  if (docs.some((d) => d.status === "pending" || d.status === "processing")) state.pollTimer = setTimeout(() => loadDocs(), 2000);
-}
-
-function renderDocs() {
-  if ($("welcomeIntro")) $("welcomeIntro").innerHTML = welcomeIntro();
-  const box = $("docs"), docs = state.docsCache;
-  const done = docs.filter((d) => d.status === "completed");
-  animateNum($("stDocs"), docs.length);
-  animateNum($("stPages"), done.reduce((s, d) => s + (d.num_pages || 0), 0));
-  animateNum($("stChunks"), done.reduce((s, d) => s + (d.num_chunks || 0), 0));
-  $("selCount").textContent = state.selected.size ? `${state.selected.size} selectat${state.selected.size > 1 ? "e" : ""}` : "";
-  if (!docs.length) {
-    box.innerHTML = '<div class="empty-docs"><div class="stack"><i></i><i></i><i></i></div>Biblioteca e goală.<br>Încarcă primul PDF ca să începi.</div>';
-  } else {
-    box.innerHTML = docs.map((d) => {
-      const ready = d.status === "completed", isNew = !state.seenDocs.has(d.id);
-      const meta = ready ? `${fmt(d.num_pages)} pag. · ${fmt(d.num_chunks)} fragmente` : "";
-      return `<div class="doc ${ready ? "ready" : ""} ${state.selected.has(d.id) ? "selected" : ""} ${d.status === "pending" || d.status === "processing" ? "busy" : ""} ${isNew ? "enter" : ""}" data-id="${esc(d.id)}" ${ready ? 'tabindex="0" role="checkbox" aria-checked="' + state.selected.has(d.id) + '"' : ""}>
-        <span class="check"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg></span>
-        <div class="fi"><b>PDF</b></div>
-        <div class="info">
-          <div class="name" title="${esc(d.filename)}">${esc(d.filename)}</div>
-          <div class="meta"><span class="status ${esc(d.status)}">${esc(STATUS[d.status] || d.status)}</span>${meta ? `<span>${meta}</span>` : ""}</div>
-          ${d.status === "failed" && d.error_message ? `<div class="err" title="${esc(d.error_message)}">${esc(d.error_message)}</div>` : ""}
-        </div>
-        <div class="actions">
-          ${d.status === "failed" || ready ? `<button class="icon-btn" data-act="reprocess" title="Procesează din nou" aria-label="Procesează din nou"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12a9 9 0 11-3-6.7L21 8M21 3v5h-5"/></svg></button>` : ""}
-          <button class="icon-btn danger" data-act="delete" title="Șterge" aria-label="Șterge"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button>
-        </div>
-      </div>`;
-    }).join("");
-  }
-  docs.forEach((d) => state.seenDocs.add(d.id));
-  $("docBadge").textContent = docs.length || "";
-  renderScope(); renderChatHead(); if (state.convs.length) renderConvs();
-}
-
-$("docs").addEventListener("click", async (e) => {
-  const card = e.target.closest(".doc"); if (!card) return;
-  const id = card.dataset.id, d = state.docsCache.find((x) => x.id === id);
-  const act = e.target.closest("[data-act]")?.dataset.act;
-  if (act === "delete") {
-    if (!confirm(`Ștergi „${d.filename}”? Fragmentele indexate vor fi șterse și ele.`)) return;
-    try { await api("/documents/" + id, { method: "DELETE" }); state.selected.delete(id); toast("Document șters."); loadDocs(); } catch (err) { toast(err.message, "err"); }
-    return;
-  }
-  if (act === "reprocess") {
-    try { await api(`/documents/${id}/reprocess`, { method: "POST" }); toast("Reprocesare pornită."); loadDocs(); } catch (err) { toast(err.message, "err"); }
-    return;
-  }
-  if (d && d.status === "completed") { state.selected.has(id) ? state.selected.delete(id) : state.selected.add(id); renderDocs(); syncConvDocs(); }
-});
-$("docs").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("doc")) { e.preventDefault(); e.target.click(); } });
-
-function renderScope() {
-  const n = state.selected.size, ready = state.docsCache.filter((d) => d.status === "completed").length;
-  if (!ready) $("scope").innerHTML = '<span>Încarcă un PDF ca să poți pune întrebări.</span>';
-  else if (!n) $("scope").innerHTML = `<span>Caut în <b>${ready === 1 ? "documentul tău" : `toate cele ${ready} documente`}</b></span>`;
-  else {
-    const names = state.docsCache.filter((d) => state.selected.has(d.id)).map((d) => d.filename);
-    $("scope").innerHTML = `<span>Caut în <b>${n === 1 ? esc(names[0]) : n + " documente"}</b></span><button type="button" id="clearSel">toate</button>`;
-    $("clearSel").onclick = () => { state.selected.clear(); renderDocs(); };
-  }
-}
-
-/* uploads with progress (XHR gives upload progress events, fetch doesn't) */
-function uploadFile(file) {
-  const row = document.createElement("div"); row.className = "upl";
-  row.innerHTML = `<div class="row"><b>${esc(file.name)}</b><span class="pct">0%</span></div><div class="bar"><i></i></div>`;
-  $("uploads").appendChild(row);
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", "/documents/upload");
-    xhr.setRequestHeader("Authorization", "Bearer " + getToken());
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) { const p = Math.round((e.loaded / e.total) * 100); row.querySelector("i").style.width = p + "%"; row.querySelector(".pct").textContent = p + "%"; } };
-    const finish = (ok, msg) => {
-      row.querySelector(".pct").textContent = ok ? "✓" : "✕";
-      if (!ok) { toast(`${file.name}: ${msg}`, "err"); row.querySelector("i").style.background = "var(--err)"; }
-      setTimeout(() => row.remove(), ok ? 600 : 2500); resolve(ok);
-    };
-    xhr.onload = () => {
-      if (xhr.status === 401) { logout(); return resolve(false); }
-      if (xhr.status >= 200 && xhr.status < 300) return finish(true);
-      let msg = "Eroare " + xhr.status; try { msg = niceError(JSON.parse(xhr.responseText).detail); } catch (_) {}
-      finish(false, msg);
-    };
-    xhr.onerror = () => finish(false, "Conexiune eșuată");
-    const fd = new FormData(); fd.append("file", file); xhr.send(fd);
-  });
-}
-async function handleFiles(files) {
-  const list = [...files];
-  const pdfs = list.filter((f) => /\.pdf$/i.test(f.name));
-  if (pdfs.length < list.length) toast("Am ignorat fișierele care nu sunt PDF.", "err");
-  if (!pdfs.length) return;
-  setSideTab("docs");
-  const results = await Promise.all(pdfs.map(uploadFile));
-  if (results.some(Boolean)) { toast(`${results.filter(Boolean).length} fișier(e) încărcat(e). Le indexăm acum…`); loadDocs(); }
-}
-const drop = $("drop");
-drop.onclick = () => $("file").click();
-drop.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } };
-$("file").onchange = (e) => { handleFiles(e.target.files); e.target.value = ""; };
-["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
-["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
-drop.addEventListener("drop", (e) => handleFiles(e.dataTransfer.files));
-// dropping anywhere in the app also works
-document.addEventListener("dragover", (e) => { if (!$("app").classList.contains("hidden")) e.preventDefault(); });
-document.addEventListener("drop", (e) => { if (!$("app").classList.contains("hidden") && !drop.contains(e.target)) { e.preventDefault(); handleFiles(e.dataTransfer.files); } });
-
 /* ================= Chat ================= */
 const SUGGESTIONS = [
   ["Rezumă documentul", "Ideile principale în 5 puncte", "Fă-mi un rezumat în 5 puncte al documentului."],
@@ -223,7 +95,7 @@ const SUGGESTIONS = [
   ["Date și termene", "Toate datele importante", "Ce date, termene sau cifre importante apar în document?"],
   ["Întrebări de examen", "Testează-ți înțelegerea", "Generează 5 întrebări de verificare pe baza documentului, cu răspunsuri."],
 ];
-function welcomeIntro() {
+export function welcomeIntro() {
   return `<p>${state.docsCache.some((d) => d.status === "completed") ? "Alege PDF-ul despre care vrei să vorbim, apoi pune o întrebare sau pornește de la o sugestie. Îți arăt mereu de unde am luat răspunsul." : "Încarcă un PDF din panoul „Documente” din stânga. După ce apare „gata”, îl alegi aici și îl poți întreba orice."}</p>
     <button class="btn btn-primary welcome-upload" data-pick-pdf><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>${state.selected.size ? `PDF: ${esc(docSummary([...state.selected]).text)} · schimbă` : "Alege PDF-ul"}</button>`;
 }
@@ -519,7 +391,7 @@ function convRow(c, i) {
       <button class="icon-btn" data-conv-menu title="Opțiuni" aria-label="Opțiuni pentru conversație" aria-haspopup="menu"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg></button>
     </div>`;
 }
-function renderConvs() {
+export function renderConvs() {
   const box = $("convs"); if (!box) return;
   if (document.activeElement?.matches("#convs .title-edit")) return; // don't wipe a title being typed; it redraws when done
   const scope = state.convs.filter((c) => !state.activeProject || c.project_id === state.activeProject); // only the open project's conversations
@@ -688,7 +560,7 @@ async function openConv(id) {
   } catch (err) { toast(err.message, "err"); }
 }
 
-function renderChatHead() {
+export function renderChatHead() {
   const head = $("chatHead"); if (!head) return;
   if (!state.docsCache.some((d) => d.status === "completed")) { head.innerHTML = ""; return; }
   const ids = state.currentConv ? state.currentConv.document_ids : (state.selected.size ? [...state.selected] : null);
@@ -747,7 +619,7 @@ async function exportConv() { // the whole conversation as a Markdown file, with
     toast("Conversația a fost descărcată.");
   } catch (err) { toast(err.message, "err"); }
 }
-async function syncConvDocs() {
+export async function syncConvDocs() {
   if (!state.currentConv) return;
   try {
     const body = state.selected.size ? { document_ids: [...state.selected] } : { all_documents: true };
@@ -808,10 +680,10 @@ document.addEventListener("keydown", (e) => {
 
 
 
-document.addEventListener("click", (e) => { if (e.target.closest("[data-upload]")) { e.preventDefault(); $("file").click(); } });
 
 /* ================= Boot ================= */
 initSidebar();
+initDocs();
 initViewer();
 initVoice();
 initStudy();
