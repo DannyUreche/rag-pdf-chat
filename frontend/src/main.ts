@@ -1,16 +1,12 @@
 // @ts-nocheck -- moved over from the old inline script; each part gets real types as it moves into its own module
 import "./styles.css";
+import { $, reduceMotion, sleep, esc, fmt, IC, ICON_SPARK, animateNum, timeAgo, dayGroup, toast } from "./util";
 
-const $ = (id) => document.getElementById(id);
-const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const IC = (d) => `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
-const ICON_SPARK = '<svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg>';
 let token = null, history = [], pollTimer = null, busy = false, authMode = "login";
 let docsCache = [], seenDocs = new Set(), lastStatus = new Map(), selected = new Set();
 let currentConv = null, convs = [];
 try { token = localStorage.getItem("token"); } catch (_) {}
 
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 /* ================= Vector-space background ================= */
 (function space() {
@@ -681,7 +677,6 @@ const DEMOS = [
   { file: "Raport_anual_2025.pdf", q: "Cum au evoluat veniturile față de anul trecut?", hits: ["pag. 6 · 0.93", "pag. 21 · 0.79"],
     a: "Veniturile au crescut cu **18%** față de 2024 [1], în principal datorită segmentului online, care a urcat la 42% din total [2]." },
 ];
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 let demoRunning = false;
 async function runDemo() {
   if (demoRunning) return; demoRunning = true;
@@ -767,12 +762,6 @@ async function api(path, opts = {}) {
   return res.status === 204 ? null : res;
 }
 
-function toast(msg, kind = "ok") {
-  const t = document.createElement("div"); t.className = `toast glass ${kind}`;
-  t.innerHTML = `<span class="ti">${kind === "ok" ? "✓" : "!"}</span><span>${esc(msg)}</span>`;
-  $("toasts").appendChild(t);
-  setTimeout(() => { t.classList.add("out"); setTimeout(() => t.remove(), 320); }, 3800);
-}
 
 /* ================= Auth ================= */
 function setMode(mode) {
@@ -845,14 +834,6 @@ async function showApp() {
 
 /* ================= Documents ================= */
 const STATUS = { pending: "în așteptare", processing: "se indexează", completed: "gata", failed: "eșuat" };
-const fmt = (n) => (n || 0).toLocaleString("ro-RO");
-function animateNum(el, to) {
-  const from = +el.dataset.v || 0; el.dataset.v = to;
-  if (reduceMotion || from === to) { el.textContent = fmt(to); return; }
-  const t0 = performance.now();
-  const step = (t) => { const k = Math.min(1, (t - t0) / 700), e = 1 - Math.pow(1 - k, 3); el.textContent = fmt(Math.round(from + (to - from) * e)); if (k < 1) requestAnimationFrame(step); };
-  requestAnimationFrame(step);
-}
 
 async function loadDocs(first = false) {
   clearTimeout(pollTimer);
@@ -1195,18 +1176,6 @@ function docSummary(ids) {
   const names = ids.map(docName).filter(Boolean);
   if (!names.length) return { pdf: true, text: "document șters" };
   return { pdf: true, text: names.length === 1 ? names[0] : `${names[0]} +${names.length - 1}` };
-}
-function timeAgo(iso) {
-  const d = new Date(iso), s = (Date.now() - d) / 1000;
-  if (s < 60) return "acum";
-  if (s < 3600) return `acum ${Math.floor(s / 60)} min`;
-  if (s < 86400) return `acum ${Math.floor(s / 3600)} h`;
-  return d.toLocaleDateString("ro-RO", { day: "numeric", month: "short" });
-}
-function dayGroup(iso) {
-  const d = new Date(iso), t = new Date(); t.setHours(0, 0, 0, 0);
-  const diff = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000);
-  return diff <= 0 ? "Azi" : diff === 1 ? "Ieri" : diff < 7 ? "Săptămâna aceasta" : "Mai vechi";
 }
 async function loadConvs() {
   try { convs = await (await api("/conversations")).json(); } catch (_) { return; }
