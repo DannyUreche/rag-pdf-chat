@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 
 // The FastAPI backend serves the built files from app/static.
@@ -9,6 +10,9 @@ export default defineConfig({
     outDir: "../app/static",
     emptyOutDir: true,
     target: "es2022",
+  },
+  test: {
+    environment: "happy-dom",
   },
   server: {
     port: 5173,
