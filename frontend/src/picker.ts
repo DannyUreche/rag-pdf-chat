@@ -3,7 +3,8 @@ import { $, esc, fmt, tgt, toast } from "./util";
 import { state } from "./state";
 import { readyDocs, renderDocs } from "./docs";
 import { setSideTab } from "./sidebar";
-import { projectDocs, resetChat, syncConvDocs } from "./main";
+import { projectDocs } from "./projects";
+import { resetChat, syncConvDocs } from "./main";
 
 type PickMode = "new" | "change";
 let pickMode: PickMode = "new", picked = new Set<string>();
