@@ -13,5 +13,10 @@ uploaded_files/
 .env
 .idea/
 .vscode/
+# Frontend: dependencies and the Vite build output (built from frontend/)
+frontend/node_modules/
+frontend/dist/
+app/static/
+
 # Tests / tooling
 .pytest_cache/

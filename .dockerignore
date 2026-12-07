@@ -6,4 +6,6 @@ __pycache__
 uploaded_files
 .env
 tests
-frontend
+frontend/node_modules
+frontend/dist
+app/static

@@ -1,3 +1,12 @@
+# 1) Frontendul: TypeScript compilat cu Vite (frontend/ -> /web/dist)
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build -- --outDir dist
+
+# 2) Backendul Python
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
@@ -19,6 +28,7 @@ ENV EMBEDDING_MODEL=${EMBEDDING_MODEL}
 RUN python -c "import os; from sentence_transformers import SentenceTransformer; SentenceTransformer(os.environ['EMBEDDING_MODEL'])"
 
 COPY app ./app
+COPY --from=web /web/dist ./app/static
 
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]

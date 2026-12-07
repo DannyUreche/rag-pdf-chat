@@ -7,6 +7,7 @@ from fastapi import FastAPI
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy import or_, select, text
 
 from app import config
@@ -94,6 +95,12 @@ app.include_router(conversations.router)
 app.include_router(projects.router)
 app.include_router(study.router)
 app.include_router(speech.router)
+
+
+# Frontendul (TypeScript, în frontend/) e compilat de Vite în app/static: index.html + assets/
+_ASSETS_DIR = os.path.join(STATIC_DIR, "assets")
+if os.path.isdir(_ASSETS_DIR):
+    app.mount("/assets", StaticFiles(directory=_ASSETS_DIR), name="assets")
 
 
 @app.get("/", include_in_schema=False)

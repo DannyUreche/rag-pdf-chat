@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lumen · Vorbește cu PDF-urile tale</title>
+<meta name="theme-color" content="#07070d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='9' fill='url(%23g)'/%3E%3Cpath d='M10 8h8l5 5v11H10z' fill='none' stroke='white' stroke-width='2' stroke-linejoin='round'/%3E%3Ccircle cx='16.5' cy='18' r='2.2' fill='white'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+</head>
+<body>
+<canvas id="space" aria-hidden="true"></canvas>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+<div class="grain" aria-hidden="true"></div>
+
+<!-- ================= LANDING / AUTH ================= -->
+<section id="landing">
+  <nav class="land-nav reveal">
+    <div class="logo">
+      <div class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><circle cx="12.5" cy="14" r="2.4" fill="#fff" stroke="none"/></svg></div>
+      Lumen
+    </div>
+    <div class="pill"><span class="dot-live"></span><span id="healthText">Sistem online</span></div>
+  </nav>
+
+  <div class="hero">
+    <div>
+      <div class="eyebrow reveal" style="animation-delay:.08s"><b>NOU</b> Căutare semantică multilingvă · răspunsuri cu surse</div>
+      <h1 class="headline reveal" style="animation-delay:.16s">Vorbește cu<br><em>documentele</em> tale</h1>
+      <p class="lede reveal" style="animation-delay:.26s">Încarci un PDF, iar în câteva secunde îl poți întreba orice. <strong>Fiecare răspuns vine cu sursa exactă</strong> — pagina și fragmentul din care a fost extras.</p>
+
+      <div class="demo glass reveal" style="animation-delay:.38s" aria-label="Demonstrație animată">
+        <div class="demo-head">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <span class="file-chip" id="demoFile"><span class="pdf">PDF</span><span id="demoFileName">Contract_inchiriere.pdf</span></span>
+          <span class="demo-tag">demo live</span>
+        </div>
+        <div class="demo-body">
+          <div class="demo-q" id="demoQ"></div>
+          <div class="retrieval" id="demoHits"></div>
+          <div class="demo-a"><div class="av"><svg width="15" height="15" viewBox="0 0 24 24" fill="#fff"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg></div><div class="md" id="demoA"></div></div>
+        </div>
+      </div>
+
+      <div class="steps reveal" style="animation-delay:.5s">
+        <div class="step"><div class="n">01</div><div class="t">Încarci</div><div class="d">PDF de până la 50 MB</div></div>
+        <div class="step"><div class="n">02</div><div class="t">Indexăm</div><div class="d">fragmente + vectori</div></div>
+        <div class="step"><div class="n">03</div><div class="t">Întrebi</div><div class="d">în orice limbă</div></div>
+        <div class="step"><div class="n">04</div><div class="t">Primești</div><div class="d">răspuns cu citări</div></div>
+      </div>
+    </div>
+
+    <form class="auth glass reveal" id="authForm" style="animation-delay:.3s" novalidate>
+      <div class="spot"></div>
+      <h2 id="authTitle">Bine ai <em>revenit</em></h2>
+      <p class="sub" id="authSub">Intră în cont ca să continui conversațiile cu documentele tale.</p>
+      <div class="tabs" id="tabs" data-mode="login" role="tablist">
+        <span class="ind"></span>
+        <button type="button" role="tab" aria-selected="true" data-mode="login">Intră în cont</button>
+        <button type="button" role="tab" aria-selected="false" data-mode="register">Cont nou</button>
+      </div>
+      <div class="field">
+        <input id="email" type="email" placeholder=" " required autocomplete="username">
+        <label for="email">Adresa de email</label>
+      </div>
+      <div class="field">
+        <input id="password" type="password" placeholder=" " required minlength="8" autocomplete="current-password">
+        <label for="password">Parola</label>
+        <button type="button" class="icon-btn peek" id="peek" aria-label="Arată parola">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        </button>
+      </div>
+      <div class="strength hidden" id="strength"><i></i></div>
+      <button type="submit" class="btn btn-primary" id="authBtn"><span id="authBtnText">Intră în cont</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+      <p class="form-error" id="authError" role="alert"></p>
+      <div class="foot">
+        <span>🔒 Parole criptate bcrypt</span>
+        <span>⚡ Răspunsuri în timp real</span>
+        <span>📚 Doar documentele tale</span>
+      </div>
+    </form>
+  </div>
+
+  <div class="marquee" aria-hidden="true"><div class="track" id="marquee"></div></div>
+</section>
+
+<!-- ================= APP ================= -->
+<section id="app" class="hidden">
+  <header class="topbar">
+    <div class="logo">
+      <div class="logo-mark"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><circle cx="12.5" cy="14" r="2.4" fill="#fff" stroke="none"/></svg></div>
+      Lumen
+    </div>
+    <div class="user">
+      <button class="btn study-btn" id="openStudy" style="padding:7px 12px;font-size:13px">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg>Mod studiu
+      </button>
+      <button class="btn btn-ghost" id="newChat" style="padding:7px 12px;font-size:13px">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă
+      </button>
+      <span class="email" id="who"></span>
+      <div class="avatar" id="avatar">?</div>
+      <button class="icon-btn" id="logout" title="Ieșire" aria-label="Ieșire">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="workspace" id="workspace">
+    <aside class="sidebar">
+      <div class="side-tabs" id="sideTabs" data-tab="docs" role="tablist">
+        <span class="ind"></span>
+        <button type="button" role="tab" aria-selected="true" data-tab="docs"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5"/></svg>Documente <span class="badge" id="docBadge"></span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="chats"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 01-11.6 7.1L4 20l1-4.6A8 8 0 1121 12z"/></svg>Conversații <span class="badge" id="convBadge"></span></button>
+      </div>
+      <div class="side-panel hidden" id="panelChats">
+        <button class="btn btn-primary new-chat" id="uploadSide" data-upload title="Încarcă unul sau mai multe PDF-uri"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg>Încarcă PDF nou</button>
+        <button class="btn btn-primary new-chat" id="newChatSide"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Conversație nouă</button>
+        <div class="proj-row"><button type="button" class="proj-switch" id="projSwitch" aria-haspopup="menu"></button><button type="button" class="icon-btn proj-gear" id="projGear" hidden title="Setările proiectului" aria-label="Setările proiectului"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button></div>
+        <div class="conv-search"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input id="convSearch" type="search" placeholder="Caută în conversații…" aria-label="Caută în conversații"></div>
+        <div class="convs" id="convs"></div>
+      </div>
+      <div class="side-panel" id="panelDocs">
+      <div class="drop" id="drop" tabindex="0" role="button" aria-label="Încarcă PDF">
+        <svg class="border" aria-hidden="true"><rect x="1" y="1" rx="15" ry="15"/></svg>
+        <div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4M6 10l6-6 6 6M4 20h16"/></svg></div>
+        <strong>Trage PDF-urile aici</strong>
+        <span>sau apasă pentru a alege · max. 50 MB</span>
+        <input type="file" id="file" accept="application/pdf,.pdf" multiple hidden>
+      </div>
+      <div class="uploads" id="uploads"></div>
+
+      <div class="stats" id="stats">
+        <div class="stat"><b id="stDocs">0</b><span>documente</span></div>
+        <div class="stat"><b id="stPages">0</b><span>pagini</span></div>
+        <div class="stat"><b id="stChunks">0</b><span>fragmente</span></div>
+      </div>
+
+      <div class="side-title"><h3>Biblioteca ta</h3><span class="count" id="selCount"></span></div>
+      <div class="docs" id="docs"></div>
+      <div class="side-foot">Apasă pe un document ca să cauți doar în el în conversația curentă. Fără selecție, căutăm în toate.</div>
+      </div>
+    </aside>
+
+    <main class="chat">
+      <canvas id="morph" aria-hidden="true"></canvas>
+      <div class="chat-head" id="chatHead"></div>
+      <div class="messages" id="messages"></div>
+      <div class="composer">
+        <div class="composer-inner">
+          <div class="scope" id="scope"></div>
+          <form class="box glass" id="chatForm">
+            <button type="button" class="icon-btn" data-upload title="Încarcă PDF" aria-label="Încarcă PDF" style="align-self:center;width:38px;height:38px">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.5l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6l8.5-8.5"/></svg>
+            </button>
+            <textarea id="question" rows="1" placeholder="Întreabă orice despre documentele tale…" aria-label="Întrebare"></textarea>
+            <button class="mic" id="mic" type="button" title="Dictează întrebarea (română, engleză sau orice altă limbă)" aria-label="Dictează întrebarea">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg>
+              <span class="t" id="micTime">0:00</span><span class="spinner"></span>
+            </button>
+            <button class="send" id="send" type="submit" aria-label="Trimite" disabled>
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+            </button>
+          </form>
+          <div class="hint"><kbd>Enter</kbd> trimite · <kbd>Shift</kbd>+<kbd>Enter</kbd> rând nou · <kbd>/</kbd> scrie · <kbd>Ctrl</kbd>+<kbd>K</kbd> caută · 🎤 vorbește în orice limbă</div>
+        </div>
+      </div>
+    </main>
+
+    <aside class="viewer hidden" id="viewer" aria-label="Previzualizare PDF">
+      <div class="viewer-head">
+        <div class="vf"><span class="pd">PDF</span><b id="vName"></b></div>
+        <div class="vnav">
+          <button class="icon-btn" id="vPrev" title="Pagina anterioară" aria-label="Pagina anterioară"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></button>
+          <span class="pg" id="vPage">1 / 1</span>
+          <button class="icon-btn" id="vNext" title="Pagina următoare" aria-label="Pagina următoare"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+          <button class="icon-btn" id="vOpen" title="Deschide PDF-ul întreg" aria-label="Deschide PDF-ul întreg"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5"/></svg></button>
+          <button class="icon-btn" id="vClose" title="Închide" aria-label="Închide previzualizarea"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="viewer-body" id="vBody"><div class="page-wrap" id="vWrap"><img id="vImg" alt="Pagina din PDF"><div class="hl-layer" id="vHl"></div></div></div>
+      <div class="viewer-foot" id="vFoot"></div>
+    </aside>
+  </div>
+
+  <div id="study" class="hidden" aria-label="Mod studiu">
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b5cf6"/><stop offset="1" stop-color="#22d3ee"/></linearGradient></defs></svg>
+    <aside class="sidebar study-side">
+      <button class="back-chat" id="studyBack" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>Înapoi la conversații</button>
+      <div class="study-brand">
+        <span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span>
+        <div><b>Mod studiu</b><small>Teste generate din PDF-urile tale</small></div>
+      </div>
+      <button class="btn btn-primary new-chat" id="newTestSide" type="button"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Test nou</button>
+      <div class="side-title"><h3>Testele tale</h3><span class="count" id="testCount"></span></div>
+      <div class="convs" id="tests"></div>
+    </aside>
+    <main class="study-stage" id="studyStage"><div class="confetti" id="confetti"></div><div id="stageBody"></div></main>
+  </div>
+</section>
+
+<div id="toasts" aria-live="polite"></div>
+<div id="tip" class="glass" role="tooltip"></div>
+<div class="modal hidden" id="picker" role="dialog" aria-modal="true" aria-labelledby="pickTitle">
+  <div class="modal-card glass">
+    <h3 id="pickTitle">Despre ce <em>vorbim</em>?</h3>
+    <p id="pickSub">Alege PDF-ul (sau mai multe) pentru conversația nouă. Răspunsurile vor veni doar din ele.</p>
+    <div class="pick-list" id="pickList"></div>
+    <div class="modal-actions"><button class="btn btn-ghost" id="pickCancel" type="button">Renunță</button><button class="btn btn-primary" id="pickGo" type="button">Începe conversația</button></div>
+  </div>
+</div>
+
+<div class="modal hidden" id="projModal" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+  <form class="modal-card glass pm-card" id="pmForm" novalidate>
+    <h3 id="pmTitle">Setările <em>proiectului</em></h3>
+    <p>Un proiect ține la un loc PDF-urile și conversațiile despre același subiect. Conversațiile noi din proiect caută doar în PDF-urile lui.</p>
+    <div class="pm-body">
+      <label class="pm-field"><span>Nume</span><input id="pmName" maxlength="80" autocomplete="off"></label>
+      <label class="pm-field"><span>Descriere <i>opțional</i></span><input id="pmDesc" maxlength="300" autocomplete="off" placeholder="Pe scurt, despre ce e proiectul"></label>
+      <label class="pm-field"><span>Instrucțiuni pentru Lumen <i>opțional</i></span><textarea id="pmInstr" rows="4" maxlength="4000" placeholder="De exemplu: Răspunde în engleză. Explică termenii tehnici pe înțelesul unui student de anul I."></textarea></label>
+      <div class="pm-field"><span>PDF-urile proiectului <i id="pmCount"></i></span><div class="pick-list pm-docs" id="pmDocs"></div></div>
+    </div>
+    <div class="modal-actions pm-actions"><button type="button" class="btn btn-ghost pm-del" id="pmDelete">Șterge proiectul</button><span class="pm-gap"></span><button type="button" class="btn btn-ghost" id="pmCancel">Renunță</button><button type="submit" class="btn btn-primary" id="pmSave">Salvează</button></div>
+  </form>
+</div>
+<script type="module" src="/src/main.ts"></script>
+</body>
+</html>

@@ -1,6 +1,15 @@
 # Imagine ușoară pentru găzduiri gratuite (Koyeb / orice serviciu Docker cu 512 MB RAM).
 # Baza de date e externă (ex. Neon): setează DATABASE_URL și GROQ_API_KEY ca secrete.
 # Pentru dezvoltare locală cu Postgres, Redis și Celery folosește docker compose (docker/app.Dockerfile).
+# 1) Frontendul: TypeScript compilat cu Vite (frontend/ -> /web/dist)
+FROM node:22-alpine AS web
+WORKDIR /web
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend ./
+RUN npm run build -- --outDir dist
+
+# 2) Backendul Python
 FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 MALLOC_ARENA_MAX=2
@@ -16,6 +25,7 @@ RUN python -c "from huggingface_hub import hf_hub_download as d; o='/opt/embeddi
  && rm -rf /opt/embedding-model/onnx /opt/embedding-model/.cache
 
 COPY app ./app
+COPY --from=web /web/dist ./app/static
 
 ENV EMBEDDING_BACKEND=lite \
     INLINE_PROCESSING=true \
