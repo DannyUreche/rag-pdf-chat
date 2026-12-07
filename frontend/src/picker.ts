@@ -5,7 +5,7 @@ import { readyDocs, renderDocs } from "./docs";
 import { setSideTab } from "./sidebar";
 import { projectDocs } from "./projects";
 import { syncConvDocs } from "./convs";
-import { resetChat } from "./main";
+import { resetChat } from "./chat";
 
 type PickMode = "new" | "change";
 let pickMode: PickMode = "new", picked = new Set<string>();

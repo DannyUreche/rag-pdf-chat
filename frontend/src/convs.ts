@@ -7,7 +7,7 @@ import { docName, docSummary, renderDocs } from "./docs";
 import { openPicker } from "./picker";
 import { projectOf, setProject, renderProjBar, createProject, closeProjMenu } from "./projects";
 import { setSideTab } from "./sidebar";
-import { resetChat, addUser, finishAnswer, scrollDown } from "./main";
+import { resetChat, addUser, finishAnswer, scrollDown } from "./chat";
 import type { Conversation, ConversationDetail, Project } from "./types";
 
 const ICON_FOLDER = IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>');

@@ -4,7 +4,7 @@ import { api, apiJson, sendJson } from "./api";
 import { state } from "./state";
 import { renderDocs } from "./docs";
 import { closeConvMenu, renderConvs, renderChatHead } from "./convs";
-import { resetChat } from "./main";
+import { resetChat } from "./chat";
 import type { Project } from "./types";
 
 const ICON_FOLDER = IC('<path d="M3 7a2 2 0 012-2h4l2 2h8a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>');

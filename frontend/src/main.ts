@@ -1,274 +1,50 @@
-// @ts-nocheck -- moved over from the old inline script; each part gets real types as it moves into its own module
+// Starts the app: the background, the landing page, every part of the UI, and the session if one is saved.
 import "./styles.css";
-import { $, reduceMotion, sleep, esc, fmt, IC, ICON_SPARK, animateNum, timeAgo, dayGroup, toast } from "./util";
-import { renderMd } from "./markdown";
+import { $, tgt } from "./util";
+import { getToken, setUnauthorizedHandler } from "./api";
 import { startBackground } from "./background";
 import { startHolograms } from "./holograms";
-import { runDemo, stopDemo, startLanding } from "./landing";
-import { state, sourcesOf } from "./state";
+import { runDemo, startLanding } from "./landing";
+import { initAuth, logout, showApp } from "./auth";
+import { initSidebar, setSideTab } from "./sidebar";
+import { initDocs } from "./docs";
+import { initPicker, closePicker, pickerOpen } from "./picker";
+import { initProjects } from "./projects";
+import { initConvs } from "./convs";
+import { initChat } from "./chat";
+import { initViewer, closeViewer, viewerOpen } from "./viewer";
 import { initVoice } from "./voice";
-import { initStudy, openStudy, closeStudy, resetStudy, studyOpen } from "./study";
-import { setSideTab, initSidebar } from "./sidebar";
-import { readyDocs, docName, docSummary, loadDocs, renderDocs, initDocs } from "./docs";
-import { initPicker, openPicker, closePicker, pickerOpen } from "./picker";
-import { initProjects, projectOf, loadProjects, setProject, projectDocs, renderProjBar, createProject, closeProjMenu } from "./projects";
-import { initConvs, loadConvs, renderConvs, renderChatHead, closeConvMenu } from "./convs";
-import { initViewer, showSource, closeViewer, viewerOpen } from "./viewer";
-import { api, niceError, getToken, setToken, setUnauthorizedHandler } from "./api";
-
-
+import { initStudy, studyOpen } from "./study";
 
 startBackground();
-
 startHolograms();
-
 startLanding();
 
-/* ================= Auth ================= */
-function setMode(mode) {
-  state.authMode = mode;
-  $("tabs").dataset.mode = mode;
-  document.querySelectorAll("#tabs button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === mode)));
-  const reg = mode === "register";
-  $("authTitle").innerHTML = reg ? "Creează-ți <em>contul</em>" : "Bine ai <em>revenit</em>";
-  $("authSub").textContent = reg ? "Durează 10 secunde. Apoi încarci primul PDF." : "Intră în cont ca să continui conversațiile cu documentele tale.";
-  $("authBtnText").textContent = reg ? "Creează contul" : "Intră în cont";
-  $("password").autocomplete = reg ? "new-password" : "current-password";
-  $("strength").classList.toggle("hidden", !reg);
-  $("authError").textContent = "";
-}
-$("tabs").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) setMode(b.dataset.mode); });
-$("peek").onclick = () => { const p = $("password"); p.type = p.type === "password" ? "text" : "password"; };
-$("password").addEventListener("input", (e) => {
-  const v = e.target.value; let s = 0;
-  if (v.length >= 8) s++; if (v.length >= 12) s++; if (/[A-Z]/.test(v) && /[a-z]/.test(v)) s++; if (/\d/.test(v) && /[^\w]/.test(v)) s++;
-  const bar = $("strength").firstElementChild;
-  bar.style.width = (v ? Math.max(12, s * 25) : 0) + "%";
-  bar.style.background = ["var(--err)", "var(--err)", "var(--warn)", "#a3e635", "var(--ok)"][s];
-});
-
-async function login(email, password) {
-  const res = await api("/auth/token", { method: "POST", body: new URLSearchParams({ username: email, password }) });
-  setToken((await res.json()).access_token);
-  await showApp();
-}
-$("authForm").onsubmit = async (e) => {
-  e.preventDefault(); $("authError").textContent = "";
-  const email = $("email").value.trim(), password = $("password").value;
-  const fail = (msg) => { $("authError").textContent = msg; const f = $("authForm"); f.classList.remove("shake"); void f.offsetWidth; f.classList.add("shake"); };
-  if (!/^\S+@\S+\.\S+$/.test(email)) return fail("Introdu o adresă de email validă.");
-  if (password.length < 8) return fail("Parola trebuie să aibă cel puțin 8 caractere.");
-  const btn = $("authBtn"); btn.disabled = true; const old = btn.innerHTML; btn.innerHTML = '<span class="spinner"></span>';
-  try {
-    if (state.authMode === "register") await api("/users/", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, password }) });
-    await login(email, password);
-    if (state.authMode === "register") toast("Cont creat. Bun venit! 🎉");
-  } catch (err) { fail(err.message); }
-  finally { btn.disabled = false; btn.innerHTML = old; }
-};
-
-export function logout() {
-  setToken(null); state.history = []; state.selected.clear(); state.seenDocs.clear(); state.lastStatus.clear(); state.currentConv = null; state.convs = []; closeViewer();
-  clearTimeout(state.pollTimer);
-  document.body.classList.remove("in-app");
-  resetStudy();
-  $("app").classList.add("hidden"); $("landing").classList.remove("hidden");
-  runDemo();
-}
-$("logout").onclick = logout;
-
-async function showApp() {
-  const me = await (await api("/users/me")).json();
-  $("who").textContent = me.email;
-  $("avatar").textContent = (me.email[0] || "?").toUpperCase();
-  stopDemo();
-  $("landing").classList.add("hidden"); $("app").classList.remove("hidden");
-  document.body.classList.add("in-app");
-  setSideTab("docs"); // the app always opens on Documente
-  await Promise.all([loadDocs(true), loadConvs(), loadProjects()]);
-  if (state.activeProject) { projectDocs().forEach((d) => state.selected.add(d)); renderDocs(); } // reopening inside a project
-  resetChat();
-  if (location.hash === "#studiu") openStudy(); else $("question").focus();
-}
-
-/* ================= Chat ================= */
-const SUGGESTIONS = [
-  ["Rezumă documentul", "Ideile principale în 5 puncte", "Fă-mi un rezumat în 5 puncte al documentului."],
-  ["Explică simplu", "Ca pentru cineva nou în domeniu", "Explică-mi pe înțelesul tuturor despre ce este vorba în document."],
-  ["Date și termene", "Toate datele importante", "Ce date, termene sau cifre importante apar în document?"],
-  ["Întrebări de examen", "Testează-ți înțelegerea", "Generează 5 întrebări de verificare pe baza documentului, cu răspunsuri."],
-];
-export function welcomeIntro() {
-  return `<p>${state.docsCache.some((d) => d.status === "completed") ? "Alege PDF-ul despre care vrei să vorbim, apoi pune o întrebare sau pornește de la o sugestie. Îți arăt mereu de unde am luat răspunsul." : "Încarcă un PDF din panoul „Documente” din stânga. După ce apare „gata”, îl alegi aici și îl poți întreba orice."}</p>
-    <button class="btn btn-primary welcome-upload" data-pick-pdf><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 14l2 2 4-4"/></svg>${state.selected.size ? `PDF: ${esc(docSummary([...state.selected]).text)} · schimbă` : "Alege PDF-ul"}</button>`;
-}
-export function resetChat() {
-  state.history = []; renderChatHead(); renderConvs();
-  $("messages").innerHTML = `<div class="welcome">
-    <div class="orb"></div>
-    <h2>Ce vrei să afli azi?</h2>
-    <div id="welcomeIntro">${welcomeIntro()}</div>
-    <div class="suggestions">${SUGGESTIONS.map(([t, s, q]) => `<button class="sugg" data-q="${esc(q)}"><b>${esc(t)}</b><span>${esc(s)}</span></button>`).join("")}</div>
-    <button class="study-banner" data-study><span class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/></svg></span><span style="flex:1"><b>Mod studiu: teste cu punctaj din 100</b><span>Alegi PDF-ul, nivelul (ușor, mediu, greu) și 5–20 de întrebări. Testele se salvează și le poți reface.</span></span><span aria-hidden="true">→</span></button>
-  </div>`;
-}
-$("messages").addEventListener("click", (e) => {
-  if (e.target.closest("[data-study]")) { openStudy(); return; }
-  if (e.target.closest("[data-pick-pdf]")) { openPicker("new"); return; }
-  const s = e.target.closest(".sugg"); if (s) { ask(s.dataset.q); return; }
-  const c = e.target.closest(".cite");
-  const more = e.target.closest("[data-more]"); if (more) { revealSources(more.closest(".sources")); return; }
-  if (c) { const card = c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`); if (card) { if (card.classList.contains("extra")) revealSources(card.closest(".sources")); card.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); card.classList.add("hl", "open"); setTimeout(() => card.classList.remove("hl"), 1400); showSource(card); } return; }
-  const src = e.target.closest(".src"); if (src) { src.classList.add("open"); showSource(src); return; }
-  const cp = e.target.closest("[data-copy]");
-  if (cp) { navigator.clipboard?.writeText(cp.closest(".msg").dataset.raw || "").then(() => toast("Copiat în clipboard.")); }
-});
-
-// hover a citation → tooltip with the excerpt
-const tip = $("tip");
-$("messages").addEventListener("mouseover", (e) => {
-  const c = e.target.closest(".cite"); if (!c) return;
-  const msg = c.closest(".msg"), src = msg && sourcesOf.get(msg)?.[+c.dataset.n - 1]; if (!src) return;
-  tip.innerHTML = `<b>${esc(src.filename)}${src.page_number ? " · pag. " + src.page_number : ""}</b>${esc(src.text.slice(0, 260))}${src.text.length > 260 ? "…" : ""}`;
-  const r = c.getBoundingClientRect(); tip.classList.add("on");
-  const tw = tip.offsetWidth, th = tip.offsetHeight;
-  tip.style.left = Math.max(10, Math.min(innerWidth - tw - 10, r.left + r.width / 2 - tw / 2)) + "px";
-  tip.style.top = (r.top - th - 10 < 10 ? r.bottom + 10 : r.top - th - 10) + "px";
-  msg.querySelector(`.src[data-n="${c.dataset.n}"]`)?.classList.add("hl");
-});
-$("messages").addEventListener("mouseout", (e) => {
-  const c = e.target.closest(".cite"); if (!c) return;
-  tip.classList.remove("on");
-  c.closest(".msg")?.querySelector(`.src[data-n="${c.dataset.n}"]`)?.classList.remove("hl");
-});
-
-export const scrollDown = () => { const m = $("messages"); m.scrollTop = m.scrollHeight; };
-
-export function addUser(text) {
-  $("messages").querySelector(".welcome")?.remove();
-  const el = document.createElement("div"); el.className = "msg user";
-  el.innerHTML = `<div class="bubble">${esc(text)}</div>`;
-  $("messages").appendChild(el); scrollDown();
-}
-function addAssistant() {
-  const el = document.createElement("div"); el.className = "msg assistant";
-  el.innerHTML = `<div class="av">${ICON_SPARK}</div><div class="content"><div class="stage"><span class="typing"><i></i><i></i><i></i></span><span class="lbl">Caut în documentele tale…</span></div><div class="hits"></div><div class="md"></div></div>`;
-  $("messages").appendChild(el); scrollDown();
-  return el;
-}
-// Cereri explicite de surse: atunci le afișăm pe toate, altfel doar pe cea mai bună.
-const WANTS_SOURCES = /\b(surse(le)?|sursa|referin[tț]e(le)?|cit[aă]ri(le)?|sources?|references?|citations?)\b/i;
-function bestSource(answer, sources) {
-  // Cea mai relevantă dintre sursele citate în răspuns; dacă nu citează nimic, cea cu scorul cel mai mare.
-  const cited = [...new Set([...String(answer).matchAll(/[\[【](\d{1,2})[\]】]/g)].map((m) => +m[1]))].filter((n) => n >= 1 && n <= sources.length);
-  const pool = cited.length ? cited : sources.map((_, i) => i + 1);
-  return pool.reduce((a, b) => ((sources[b - 1].score || 0) > (sources[a - 1].score || 0) ? b : a));
-}
-function renderSources(el, sources, question = "") {
-  if (!sources.length) return;
-  const all = WANTS_SOURCES.test(question), best = bestSource(el.dataset.raw || "", sources), hidden = all ? 0 : sources.length - 1;
-  const box = document.createElement("div"); box.className = "sources" + (all ? " all" : "");
-  box.innerHTML = `<div class="sources-head">${all ? `Surse · ${sources.length}` : "Sursa principală"}${hidden ? `<button type="button" class="more-src" data-more>+ încă ${hidden} ${hidden === 1 ? "sursă" : "surse"}</button>` : ""}</div><div class="src-list">${sources.map((s, i) => `
-    <button class="src ${i + 1 === best ? "best" : "extra"}" data-n="${i + 1}" type="button">
-      <div class="top"><span class="n">${i + 1}</span><span class="f" title="${esc(s.filename)}">${esc(s.filename)}</span></div>
-      <div class="pg"><span>${s.page_number ? "pag. " + s.page_number : "—"}</span><span class="score" title="relevanță ${s.score}"><i style="width:${Math.max(4, Math.min(100, s.score * 100))}%"></i></span><span>${Math.round(s.score * 100)}%</span></div>
-      <div class="snip">${esc(s.text)}</div>
-      <div class="open-pdf">Vezi în PDF <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M9 7h8v8"/></svg></div>
-    </button>`).join("")}</div>`;
-  el.querySelector(".content").appendChild(box);
-}
-function revealSources(box) {
-  box.classList.add("all");
-  const head = box.querySelector(".sources-head");
-  head.firstChild.textContent = `Surse · ${box.querySelectorAll(".src").length}`;
-  box.querySelector("[data-more]")?.remove();
-}
-
-async function ask(question) {
-  question = question.trim(); if (!question || state.busy) return;
-  state.busy = true; updateSend();
-  addUser(question);
-  const el = addAssistant(), md = el.querySelector(".md"), stage = el.querySelector(".stage");
-  let answer = "", sources = [], raf = 0;
-  const paint = (final) => { md.innerHTML = renderMd(answer); if (!final) { const last = md.lastElementChild || md; last.insertAdjacentHTML("beforeend", '<span class="caret"></span>'); } scrollDown(); };
-  try {
-    const res = await api("/chat/stream", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(state.currentConv ? { question, conversation_id: state.currentConv.id } : { question, document_ids: state.selected.size ? [...state.selected] : null, project_id: state.activeProject }),
-    });
-    const reader = res.body.getReader(), dec = new TextDecoder(); let buf = "";
-    while (true) {
-      const { value, done } = await reader.read(); if (done) break;
-      buf += dec.decode(value, { stream: true });
-      let idx;
-      while ((idx = buf.indexOf("\n\n")) !== -1) {
-        const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
-        const ev = (raw.match(/^event: (.*)$/m) || [])[1];
-        const data = JSON.parse((raw.match(/^data: (.*)$/m) || [, "null"])[1]);
-        if (ev === "conversation") {
-          const fresh = !state.currentConv; state.currentConv = data; renderChatHead();
-          if (fresh) { const now = new Date().toISOString(); state.convs = [{ ...data, created_at: now, updated_at: now }, ...state.convs.filter((c) => c.id !== data.id)]; renderConvs(); }
-        }
-        else if (ev === "sources") {
-          sources = data; sourcesOf.set(el, sources);
-          stage.querySelector(".lbl").textContent = sources.length ? `Am găsit ${sources.length} fragmente relevante. Scriu răspunsul…` : "Scriu răspunsul…";
-          if (sources.length) el.querySelector(".hits").innerHTML = '<span>↳ căutare în vectori</span>' + sources.map((s, i) =>
-            `<span class="hit" style="animation-delay:${i * 90}ms">${s.page_number ? "pag. " + s.page_number : esc(s.filename)} · ${Math.round(s.score * 100)}%</span>`).join("");
-        }
-        else if (ev === "token") {
-          if (!answer) stage.remove();
-          answer += data;
-          if (!raf) raf = requestAnimationFrame(() => { raf = 0; paint(false); });
-        }
-      }
-    }
-    cancelAnimationFrame(raf); stage.remove();
-    if (!answer) answer = "_Nu am primit niciun răspuns._";
-    paint(true);
-    finishAnswer(el, answer, sources, question);
-    loadConvs();
-  } catch (e) {
-    stage.remove(); md.innerHTML = `<div class="err-box">${esc(e.message)}</div>`;
-  } finally { state.busy = false; updateSend(); scrollDown(); }
-}
-
-const q = $("question");
-function updateSend() { $("send").disabled = state.busy || !q.value.trim(); }
-q.addEventListener("input", () => { q.style.height = "auto"; q.style.height = Math.min(200, q.scrollHeight) + "px"; updateSend(); });
-q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("chatForm").requestSubmit(); } });
-
-$("chatForm").onsubmit = (e) => { e.preventDefault(); const v = q.value; if (!v.trim() || state.busy) return; q.value = ""; q.style.height = "auto"; ask(v); };
-
-export function finishAnswer(el, answer, sources, question = "") {
-  sourcesOf.set(el, sources);
-  el.dataset.raw = answer;
-  renderSources(el, sources, question);
-  el.querySelector(".content").insertAdjacentHTML("beforeend", `<div class="msg-tools"><button class="icon-btn" data-copy title="Copiază" aria-label="Copiază răspunsul"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 012-2h10"/></svg></button></div>`);
-}
-
-document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the conversations, / jumps to the question box
-  if ($("app").classList.contains("hidden") || studyOpen()) return;
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") { e.preventDefault(); setSideTab("chats"); $("convSearch").focus(); $("convSearch").select(); return; }
-  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest("input, textarea, [contenteditable]")) { e.preventDefault(); q.focus(); }
-});
-document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
-  if (pickerOpen()) closePicker();
-  else if (viewerOpen()) closeViewer();
-});
-
-
-
-
-/* ================= Boot ================= */
+initAuth();
 initSidebar();
 initDocs();
 initPicker();
 initProjects();
 initConvs();
+initChat();
 initViewer();
 initVoice();
 initStudy();
+
+document.addEventListener("keydown", (e) => { // shortcuts: Ctrl+K searches the conversations, / jumps to the question box
+  if ($("app").classList.contains("hidden") || studyOpen()) return;
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === "k") {
+    e.preventDefault(); setSideTab("chats");
+    const s = $<HTMLInputElement>("convSearch"); s.focus(); s.select(); return;
+  }
+  if (e.key === "/" && !e.ctrlKey && !e.metaKey && !e.altKey && !tgt(e).closest("input, textarea, [contenteditable]")) { e.preventDefault(); $("question").focus(); }
+});
+document.addEventListener("keydown", (e) => { // Escape closes the PDF picker, else the PDF viewer
+  if (e.key !== "Escape") return;
+  if (pickerOpen()) closePicker();
+  else if (viewerOpen()) closeViewer();
+});
+
 setUnauthorizedHandler(logout);
-if (getToken()) showApp().catch((e) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
-else runDemo();
+if (getToken()) showApp().catch((e: unknown) => { console.error("Pornirea aplicației a eșuat:", e); logout(); });
+else void runDemo();
