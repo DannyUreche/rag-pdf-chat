@@ -333,6 +333,7 @@ function renderResult(): void {
         <div class="res-actions">
           <button class="btn btn-primary" data-retake type="button">↻ Refă testul</button>
           ${wrong.length ? `<button class="btn btn-warn" data-review type="button">Vezi greșelile (${wrong.length})</button><button class="btn btn-ghost" data-practice type="button">Exersează doar greșelile</button>` : '<button class="btn btn-ok" type="button" disabled>Nicio greșeală ✓</button>'}
+          ${practice ? "" : '<button class="btn btn-ghost" data-report type="button">⬇ Raport PDF</button>'}
           <button class="btn btn-ghost" data-newtest type="button">+ Test nou</button>
         </div></div>
     </div>
@@ -406,7 +407,22 @@ function onStageClick(e: MouseEvent): void {
   if (at("[data-review]")) { T.view = "review"; renderStage(); return; }
   if (at("[data-back-result]")) { T.view = "result"; renderStage(); return; }
   const gq = at("[data-goq]"); if (gq) { T.view = "review"; renderReview(+(gq.dataset.goq ?? 0)); $("studyStage").scrollTop = 0; return; }
+  const rep = at("[data-report]"); if (rep) { void downloadReport(rep as HTMLButtonElement); return; }
   if (at("[data-newtest]")) newTest();
+}
+
+/** The test as a PDF (questions, right answers, explanations, score history), made by the Java reports service. */
+async function downloadReport(btn: HTMLButtonElement): Promise<void> {
+  const t = T.cur; if (!t || btn.disabled) return;
+  const label = btn.textContent; btn.disabled = true; btn.textContent = "Se generează…";
+  try {
+    const blob = await (await api(`/study/tests/${t.id}/report`))!.blob();
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+    a.download = `raport-${t.title.toLowerCase().replace(/[^\w-]+/g, "-")}.pdf`;
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    toast("Raportul PDF a fost descărcat.");
+  } catch (err) { toast((err as Error).message, "err"); }
+  finally { btn.disabled = false; btn.textContent = label; }
 }
 
 export function initStudy(): void {
