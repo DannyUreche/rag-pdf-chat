@@ -276,6 +276,42 @@ async def test_full_flow(tmp_path, monkeypatch):
         r = await c.post("/study/tests", headers=h, json={"difficulty": "greu", "num_questions": 7})
         assert r.status_code == 422
 
+        # Raportul PDF: fără serviciul Java -> 503; cu el, API-ul îi trimite testul și dă PDF-ul mai departe
+        import types
+
+        import httpx
+
+        from app.routers import study as study_router
+
+        monkeypatch.setattr(config, "REPORTS_URL", "")
+        assert (await c.get(f"/study/tests/{test['id']}/report", headers=h)).status_code == 503
+        sent = {}
+
+        def reports_service(request: httpx.Request) -> httpx.Response:
+            sent["url"] = str(request.url)
+            sent["body"] = json.loads(request.content)
+            return httpx.Response(200, content=b"%PDF-1.7 raport", headers={"Content-Type": "application/pdf"})
+
+        fake_httpx = types.SimpleNamespace(
+            AsyncClient=lambda **kw: httpx.AsyncClient(transport=httpx.MockTransport(reports_service), **kw),
+            HTTPError=httpx.HTTPError,
+        )
+        monkeypatch.setattr(study_router, "httpx", fake_httpx)
+        monkeypatch.setattr(config, "REPORTS_URL", "http://reports:8080")
+        r = await c.get(f"/study/tests/{test['id']}/report", headers=h)
+        assert r.status_code == 200 and r.content.startswith(b"%PDF")
+        assert r.headers["content-type"] == "application/pdf"
+        assert 'filename="raport-test-1.pdf"' in r.headers["content-disposition"]
+        assert sent["url"] == "http://reports:8080/reports/test"
+        assert sent["body"]["title"] == "Test 1" and len(sent["body"]["questions"]) == 5
+        assert sent["body"]["history"][0]["score"] == 80 and sent["body"]["documents"] == []
+
+        def reports_down(request: httpx.Request) -> httpx.Response:
+            raise httpx.ConnectError("refused", request=request)
+
+        fake_httpx.AsyncClient = lambda **kw: httpx.AsyncClient(transport=httpx.MockTransport(reports_down), **kw)
+        assert (await c.get(f"/study/tests/{test['id']}/report", headers=h)).status_code == 503
+
         # Izolare între utilizatori
         await c.post("/users/", json={"email": "bob@example.com", "password": "parola1234"})
         tok = (await c.post("/auth/token", data={"username": "bob@example.com", "password": "parola1234"})).json()["access_token"]
@@ -283,6 +319,7 @@ async def test_full_flow(tmp_path, monkeypatch):
         assert (await c.get(f"/documents/{doc_id}", headers=hb)).status_code == 404
         assert (await c.post("/search", headers=hb, json={"query": "Paris"})).json()["results"] == []
         assert (await c.get(f"/study/tests/{test['id']}", headers=hb)).status_code == 404
+        assert (await c.get(f"/study/tests/{test['id']}/report", headers=hb)).status_code == 404
         assert (await c.get("/study/tests", headers=hb)).json() == []
 
         # Ștergere (cu cascadă pe fragmente)

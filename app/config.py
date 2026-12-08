@@ -108,3 +108,6 @@ SPEECH_BASE_URL = os.getenv("SPEECH_BASE_URL") or _speech_default[0]
 SPEECH_API_KEY = os.getenv("SPEECH_API_KEY") or _speech_default[1]
 SPEECH_MODEL = os.getenv("SPEECH_MODEL") or _speech_default[2]
 MAX_AUDIO_MB = _int("MAX_AUDIO_MB", 15)
+
+# Rapoarte PDF pentru teste: serviciul Java din reports/ (gol = funcția e oprită, de exemplu în imaginea lite)
+REPORTS_URL = (os.getenv("REPORTS_URL") or "").rstrip("/")

@@ -18,6 +18,8 @@ x-app-env: &app-env
   LLM_EFFORT: ${LLM_EFFORT:-low}
   EMBEDDING_BACKEND: ${EMBEDDING_BACKEND:-torch}
   WORKER_CONCURRENCY: ${WORKER_CONCURRENCY:-2}
+  # Rapoartele PDF ale testelor (serviciul Java de mai jos); gol = butonul de raport dă un mesaj că nu e pornit
+  REPORTS_URL: ${REPORTS_URL:-http://reports:8080}
 
 services:
   db:
@@ -87,6 +89,20 @@ services:
       db: { condition: service_healthy }
       redis: { condition: service_healthy }
       api: { condition: service_started }
+
+  # Rapoarte PDF pentru teste: Spring Boot (Java), doar în rețeaua internă, fără port public
+  reports:
+    build: ./reports
+    image: lumen-reports:latest
+    container_name: rag_reports
+    restart: unless-stopped
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 5
 
   # Link public temporar (https://….trycloudflare.com), fără cont și fără instalare:
   #   docker compose --profile share up -d   apoi   docker logs rag_tunnel

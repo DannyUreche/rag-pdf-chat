@@ -1,14 +1,17 @@
 # Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import logging
+import re
+
+import httpx
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from app import rag, study
+from app import config, rag, study
 from app.database import get_db
-from app.models import StudyAttempt, StudyTest, User
+from app.models import Document, StudyAttempt, StudyTest, User
 from app.routers.conversations import own_document_ids
 from app.schemas import (
     AttemptCreate,
@@ -112,6 +115,38 @@ async def get_test(
     test_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)
 ):
     return _detail(await _owned_test(db, current_user.id, test_id))
+
+
+@router.get("/tests/{test_id}/report", response_class=Response)
+async def test_report(
+    test_id: str, db: AsyncSession = Depends(get_db), current_user: User = Depends(get_current_user)
+):
+    """Raportul PDF al testului (întrebări, răspunsuri, explicații, istoricul punctajelor), făcut de serviciul Java."""
+    if not config.REPORTS_URL:
+        raise HTTPException(status_code=503, detail="Rapoartele PDF nu sunt pornite pe acest server.")
+    test = await _owned_test(db, current_user.id, test_id)
+    names: list[str] = []
+    if test.document_ids:
+        rows = await db.execute(
+            select(Document.id, Document.filename).where(
+                Document.owner_id == current_user.id, Document.id.in_(test.document_ids)
+            )
+        )
+        by_id = dict(rows.tuples().all())
+        names = [by_id[i] for i in test.document_ids if i in by_id]
+    payload = _detail(test).model_dump(mode="json") | {"documents": names}
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            res = await client.post(f"{config.REPORTS_URL}/reports/test", json=payload)
+            res.raise_for_status()
+    except httpx.HTTPError as exc:
+        logger.warning("Serviciul de rapoarte nu a răspuns: %s", exc)
+        raise HTTPException(status_code=503, detail="Serviciul de rapoarte nu răspunde. Încearcă din nou puțin mai târziu.") from exc
+    name = re.sub(r"[^\w-]+", "-", test.title).strip("-").lower() or "test"
+    return Response(
+        content=res.content, media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="raport-{name}.pdf"'},
+    )
 
 
 @router.post("/tests/{test_id}/attempts", response_model=AttemptResult, status_code=status.HTTP_201_CREATED)
