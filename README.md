@@ -186,6 +186,8 @@ flowchart LR
     A -- "numbered excerpts" --> L["🧠 LLM<br/>Groq / Claude / Ollama"]
     L -- "cited answer<br/>token by token" --> A
     A -- "audio" --> WH["🎤 Whisper"]
+    A -- "test JSON" --> J["☕ Reports<br/>Spring Boot"]
+    J -- "PDF report" --> A
 ```
 
 1. **Upload.** The PDF is saved and the API answers immediately with `202 Accepted`. A Celery worker extracts the text page by page (PyMuPDF), splits it into overlapping chunks that keep their page number, embeds them with the multilingual `paraphrase-multilingual-MiniLM-L12-v2` model (384 dimensions, runs locally) and stores them in pgvector. Document status: `pending → processing → completed | failed`.
@@ -193,6 +195,7 @@ flowchart LR
 3. **Answer.** The chunks are sent to the LLM as numbered excerpts. The answer cites them and is streamed to the browser token by token over Server-Sent Events.
 4. **Source in the PDF.** The server renders the page as an image and locates the cited passage by matching word trigrams; the browser underlines those rectangles in yellow.
 5. **Tests.** From excerpts spread across the whole document, the LLM writes 4-option questions at the chosen level. A second pass proofreads the language against the original text. Options are shuffled, and grading and scoring happen on the server.
+6. **Reports.** A test can be downloaded as a PDF: every question with the right answer, your last answers, the explanations, the pages they came from and the score history. The Python API sends the test to a small Java service (Spring Boot + OpenPDF, in `reports/`), which lays out the PDF with an embedded font so the Romanian letters show correctly.
 
 ## 🛠️ Tech stack
 
@@ -206,6 +209,7 @@ flowchart LR
 | **LLM** | Groq (`openai/gpt-oss-120b`), any OpenAI-compatible API, Claude, Ollama |
 | **Voice** | Whisper (`whisper-large-v3-turbo` on Groq) |
 | **Security** | JWT (OAuth2 password flow), bcrypt |
+| **Reports** | Java 25, Spring Boot 4, OpenPDF, JUnit; a separate container on the internal network |
 | **Frontend** | TypeScript (strict) in small modules, no framework, built with Vite; tested with Vitest. The built files are served by FastAPI |
 | **Infrastructure** | Docker Compose, Cloudflare tunnel, pytest |
 
@@ -236,6 +240,7 @@ flowchart LR
 | `POST` | `/speech/transcribe` | Transcribe audio (any language) |
 | `GET` / `POST` | `/study/tests` | Your tests / new test: `{document_ids?, difficulty, num_questions}` |
 | `GET` / `DELETE` | `/study/tests/{id}` | A test with its attempt history / delete it |
+| `GET` | `/study/tests/{id}/report` | The test as a PDF report (needs the reports service; `503` without it) |
 | `POST` | `/study/tests/{id}/attempts` | Submit answers → score out of 100 and the wrong questions |
 | `POST` | `/study/generate` | Flashcards and a quick quiz |
 | `GET` | `/health` | API and database health |
@@ -258,6 +263,7 @@ All settings go in `.env`. The most important ones:
 | `EMBEDDING_BACKEND` | `torch` | `onnx` is 2–3× faster on CPU; `lite` is the build without PyTorch |
 | `WORKER_CONCURRENCY` | `2` | PDFs processed in parallel |
 | `MAX_UPLOAD_MB` | `50` | Maximum PDF size |
+| `REPORTS_URL` | `http://reports:8080` | The Java reports service; empty turns PDF reports off |
 
 ## ☁️ Free hosting (512 MB RAM)
 
@@ -265,6 +271,7 @@ The root `Dockerfile` builds a **lite** image for free hosting tiers:
 
 - no PyTorch: the same embedding model runs as ONNX int8 (`EMBEDDING_BACKEND=lite`);
 - no Redis or Celery: PDFs are processed inside the API (`INLINE_PROCESSING=true`).
+- no reports service: PDF reports are off unless you run `reports/` somewhere and set `REPORTS_URL`.
 
 It peaks at about 350 MB while indexing. It runs on any service that can build a `Dockerfile` (for example Azure for Students), together with a free Postgres database that supports pgvector, such as [Neon](https://neon.tech). Set `DATABASE_URL`, `GROQ_API_KEY` and `JWT_SECRET_KEY`, use port `8000` and the `/health` health check.
 
@@ -284,6 +291,12 @@ cd frontend
 npm install
 npm test            # Vitest
 npm run typecheck   # tsc, strict mode
+```
+
+The Java reports service is built and tested with Maven inside Docker, so no local Java is needed:
+
+```powershell
+docker build -t lumen-reports reports   # compiles, runs the JUnit tests, then builds the image
 ```
 
 ### Working on the frontend
@@ -315,6 +328,7 @@ frontend/
 ├── index.html         page markup
 └── src/               TypeScript modules: api, state, auth, docs, chat, convs, projects,
                        picker, viewer, voice, study, landing, background, holograms; tests in __tests__/
+reports/               Java 25 + Spring Boot: PDF reports of tests (OpenPDF), JUnit tests
 tests/                 pytest
 docs/screenshots/      the screenshots in this README
 ```
