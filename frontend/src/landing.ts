@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import { $, reduceMotion, sleep, esc } from "./util";
 import { renderMd } from "./markdown";
 

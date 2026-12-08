@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 /**
  * The animated background: points drifting in "vector space", linked to their neighbours.
  * Every 1.4 s one point lights up its 4 nearest neighbours, like a similarity search.

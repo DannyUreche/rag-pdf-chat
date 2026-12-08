@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // The dialog that picks the PDFs for a new conversation, or changes them for the open one.
 import { $, esc, fmt, tgt, toast } from "./util";
 import { state } from "./state";

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Projects group conversations around a set of PDFs and optional instructions for the model.
 import { $, esc, fmt, IC, tgt, toast } from "./util";
 import { api, apiJson, sendJson } from "./api";

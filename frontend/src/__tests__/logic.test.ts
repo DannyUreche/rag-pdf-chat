@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import { describe, expect, it } from "vitest";
 import { bestSource } from "../chat";
 import { passwordStrength } from "../auth";

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Vizualizarea unei pagini PDF și zonele de evidențiat pentru un fragment citat."""
 import re
 

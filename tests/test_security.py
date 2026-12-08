@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 from app.security import create_access_token, decode_access_token, get_password_hash, verify_password
 
 

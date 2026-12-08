@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Test de integrare end-to-end: necesită PostgreSQL cu pgvector (vezi DATABASE_URL din conftest).
 Modelul de embeddings și Celery sunt înlocuite cu variante deterministe/sincrone."""
 import hashlib

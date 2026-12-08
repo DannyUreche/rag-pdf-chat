@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // The shapes the API sends back; they mirror the Pydantic models in app/schemas.py.
 // Dates arrive as ISO strings.
 

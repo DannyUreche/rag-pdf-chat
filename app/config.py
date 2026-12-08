@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Configurare centralizată, citită din variabile de mediu (vezi .env.example)."""
 import os
 

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // The PDF on the right: the page a source came from, with the cited passage highlighted.
 import { $, esc, toast } from "./util";
 import { api, apiJson } from "./api";

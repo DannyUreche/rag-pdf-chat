@@ -1,6 +1,8 @@
 {
   "name": "lumen-frontend",
   "private": true,
+  "author": "Daniel George Ureche",
+  "license": "UNLICENSED",
   "version": "1.0.0",
   "type": "module",
   "description": "Lumen web app: TypeScript, built with Vite into app/static",

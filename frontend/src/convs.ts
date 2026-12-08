@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Saved conversations: the list in the sidebar, the ⋯ menu of each one, and the header above the open chat.
 import { $, esc, IC, ICON_SPARK, timeAgo, dayGroup, tgt, toast } from "./util";
 import { api, apiJson, sendJson } from "./api";

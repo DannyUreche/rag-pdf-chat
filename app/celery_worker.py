@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Worker Celery: extrage textul din PDF, generează embeddings și le salvează în pgvector.
 
 Pornire:  celery -A app.celery_worker.celery_app worker --loglevel=info

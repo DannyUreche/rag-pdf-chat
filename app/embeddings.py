@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Model local de embeddings (încărcat o singură dată per proces)."""
 import logging
 import os

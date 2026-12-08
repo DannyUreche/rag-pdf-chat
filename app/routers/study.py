@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, Response, status

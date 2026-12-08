@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import { $, tgt } from "./util";
 
 export type SideTab = "docs" | "chats";

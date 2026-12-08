@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Proiecte: grupează PDF-uri, instrucțiuni și conversații sub un nume."""
 from datetime import datetime, timezone
 

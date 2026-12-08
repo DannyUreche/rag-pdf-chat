@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import os
 
 # Testele folosesc o bază de date separată; trebuie setat înainte de importul modulelor app.

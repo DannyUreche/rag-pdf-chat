@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import { defineConfig } from "vite";
 
 // The FastAPI backend serves the built files from app/static.

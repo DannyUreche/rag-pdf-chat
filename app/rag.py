@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Retrieval (căutare vectorială în pgvector) + generarea răspunsului cu Claude."""
 import logging
 import os

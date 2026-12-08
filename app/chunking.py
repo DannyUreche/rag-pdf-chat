@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Extragerea textului din PDF și împărțirea lui în fragmente (chunks) cu suprapunere."""
 from dataclasses import dataclass
 

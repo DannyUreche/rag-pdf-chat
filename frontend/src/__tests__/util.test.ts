@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dayGroup, esc, fmt, timeAgo } from "../util";
 

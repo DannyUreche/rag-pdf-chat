@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import asyncio
 import logging
 import os
@@ -77,6 +78,8 @@ app = FastAPI(
     title="RAG PDF Chat API",
     description="API asincron pentru procesare de documente, căutare semantică vectorială și chat cu PDF-uri.",
     version="1.0.0",
+    contact={"name": "Daniel George Ureche"},
+    license_info={"name": "© 2026 Daniel George Ureche. All rights reserved."},
     lifespan=lifespan,
 )
 

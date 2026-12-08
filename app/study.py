@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Mod studiu: generează flashcard-uri și un quiz din fragmente reprezentative ale documentelor."""
 import asyncio
 import difflib

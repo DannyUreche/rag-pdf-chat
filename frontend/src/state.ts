@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import type { ChatTurn, Conversation, Doc, DocStatus, Project, Source } from "./types";
 
 /** What the app remembers while it runs. One shared object, so every module sees the same values. */

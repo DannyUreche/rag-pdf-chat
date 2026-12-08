@@ -324,3 +324,9 @@ docs/screenshots/      the screenshots in this README
 - Scanned PDFs without a text layer are marked `failed` (there is no OCR).
 - The language quality of generated tests depends on the LLM; on the hard level a few grammar slips can still get through.
 - Groq's free tier has per-minute limits; when they are hit the app shows a message and you can retry a few seconds later.
+
+## © Copyright
+
+Copyright © 2026 Daniel George Ureche. All rights reserved.
+
+The code is public so it can be read and evaluated. Copying, changing, redistributing or using it commercially needs written permission. See [LICENSE](LICENSE).

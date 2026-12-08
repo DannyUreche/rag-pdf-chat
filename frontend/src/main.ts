@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Starts the app: the background, the landing page, every part of the UI, and the session if one is saved.
 import "./styles.css";
 import { $, tgt } from "./util";

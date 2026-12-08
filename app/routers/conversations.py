@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 """Conversații salvate: listă, deschidere, redenumire / schimbarea documentelor, ștergere."""
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 /**
  * The welcome screen's holograms: 3D line models that rise from a projector on each side of the orb,
  * spin on their own, can be dragged or flicked, and a double click moves on to the next scene.

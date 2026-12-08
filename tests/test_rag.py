@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 from app.rag import build_messages
 from app.schemas import ChatTurn, ChunkResult
 

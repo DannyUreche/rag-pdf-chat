@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // The PDF library: what is uploaded, what is ready, and short names for a set of documents.
 import { $, esc, fmt, animateNum, tgt, toast } from "./util";
 import { api, apiJson, getToken, niceError } from "./api";

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 import pymupdf
 
 from app.pdf_view import highlight_rects, render_page_png

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Study mode: tests generated from your PDFs, answered one card at a time and scored out of 100. Tests and attempts are saved.
 import { $, esc, fmt, dayGroup, reduceMotion, tgt, toast } from "./util";
 import { apiJson, api, sendJson } from "./api";

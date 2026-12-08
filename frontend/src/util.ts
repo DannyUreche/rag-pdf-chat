@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 /** Small helpers shared by every part of the app: DOM lookups, escaping, numbers, dates, icons, toasts. */
 
 /** The element with this id. The page markup is fixed, so ids the code asks for are expected to exist. */

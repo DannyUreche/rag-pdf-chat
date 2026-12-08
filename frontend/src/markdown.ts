@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 /** A small, safe Markdown renderer for answers: everything is escaped first, then a few rules add markup. */
 import { esc } from "./util";
 

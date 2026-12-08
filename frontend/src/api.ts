@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Talking to the backend: the saved login token and a fetch wrapper that turns API errors into readable messages.
 
 let token: string | null = null;

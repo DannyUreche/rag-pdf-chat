@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Logging in, creating an account and logging out.
 import { $, tgt, toast } from "./util";
 import { api, apiJson, sendJson, setToken } from "./api";

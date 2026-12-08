@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // The chat: the welcome screen, asking a question, the answer streaming in, and the sources it came from.
 import { $, esc, ICON_SPARK, tgt, toast } from "./util";
 import { api } from "./api";

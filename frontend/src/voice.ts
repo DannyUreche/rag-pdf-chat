@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Daniel George Ureche. All rights reserved. See LICENSE.
 // Voice dictation: records in the browser and sends the audio to /speech/transcribe (Whisper finds the language itself).
 import { $, toast } from "./util";
 import { apiJson } from "./api";
