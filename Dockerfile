@@ -7,6 +7,8 @@ WORKDIR /web
 COPY frontend/package.json frontend/package-lock.json ./
 RUN npm ci
 COPY frontend ./
+# the unit tests must pass, and the build type-checks the code, before an image is made
+RUN npm test
 RUN npm run build -- --outDir dist
 
 # 2) Backendul Python
