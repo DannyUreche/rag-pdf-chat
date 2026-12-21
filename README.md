@@ -10,7 +10,7 @@
 ![FastAPI](https://img.shields.io/badge/FastAPI-async-009688?logo=fastapi&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
 ![Java](https://img.shields.io/badge/Java_25-Spring_Boot_4-6DB33F?logo=springboot&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-pgvector_·_HNSW-4169E1?logo=postgresql&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL_16-pgvector-4169E1?logo=postgresql&logoColor=white)
 ![Celery](https://img.shields.io/badge/Celery-Redis-37814A?logo=celery&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![LLM](https://img.shields.io/badge/LLM-Groq_·_Claude_·_OpenAI_·_Ollama-8B5CF6)
@@ -20,7 +20,7 @@
 
 <sub>The interface is in Romanian; documents and questions can be in any language.</sub>
 
-**[Features](#-features)** · **[Architecture](#%EF%B8%8F-architecture)** · **[Engineering highlights](#-engineering-highlights)** · **[Quality](#-quality-and-testing)** · **[Run it](#-run-it-in-3-commands)** · **[API](#-api)**
+**[Features](#-features)** · **[How it works](#%EF%B8%8F-how-it-works)** · **[What makes it interesting](#-what-makes-it-interesting)** · **[Quality](#-quality-and-testing)** · **[Run it](#-run-it-in-3-commands)** · **[API](#-api)**
 
 </div>
 
@@ -32,7 +32,7 @@
 
 | 🧩 **3 languages** | 🐳 **5 services** | 🧪 **63 tests** | 🧠 **4 LLM providers** | 🪶 **~350 MB** |
 |:---:|:---:|:---:|:---:|:---:|
-| Python · TypeScript · Java<br><sub>≈7,000 lines</sub> | API · worker · Postgres · Redis · reports<br><sub>+ optional public tunnel</sub> | pytest · Vitest · JUnit<br><sub>run inside the Docker build</sub> | Groq · Claude · OpenAI-compatible · Ollama<br><sub>one streaming interface</sub> | peak RAM of the "lite" build<br><sub>fits a free 512 MB host</sub> |
+| Python · TypeScript · Java<br><sub>≈7,000 lines</sub> | API · worker · Postgres · Redis · reports<br><sub>+ optional public tunnel</sub> | pytest · Vitest · JUnit<br><sub>run inside the Docker build</sub> | Groq · Claude · OpenAI · Ollama<br><sub>switch with one setting</sub> | peak RAM of the "lite" build<br><sub>fits a free 512 MB host</sub> |
 
 </div>
 
@@ -42,7 +42,7 @@
 
 | | |
 |---|---|
-| 💬 **Chat with your PDFs** | Ask about one PDF or several. Answers stream in token by token and cite their excerpts as `[1]`, `[2]`. |
+| 💬 **Chat with your PDFs** | Ask about one PDF or several. Answers appear word by word and cite their excerpts as `[1]`, `[2]`. |
 | 📍 **Verifiable sources** | Click a citation: the PDF opens on the right page with the exact passage **highlighted in yellow**. The best source is shown first, the rest are one click away. |
 | 🌍 **Cross-lingual search** | Multilingual embeddings: ask in English about a Romanian PDF, or the other way round. |
 | 🎓 **Study mode** | Generate a test from a PDF (easy / medium / hard, 5–20 questions), answer on flip cards, get a score out of 100, retake it or practise only your mistakes. |
@@ -50,7 +50,7 @@
 | 📁 **Projects** | Group PDFs and conversations by subject, each with its own instructions for the assistant ("answer in English", "explain like I'm new to this"). |
 | 💾 **Organised conversations** | Auto-saved, grouped by day and searchable. Pin, rename, archive, mark unread, move to a section; every action has a keyboard shortcut. Export any conversation to Markdown. |
 | 🎤 **Voice input** | Speak your question in any language; transcription runs on Whisper. |
-| 🌀 **Hologram welcome screen** | Line-art 3D holograms spin above projectors and can be dragged, flicked and skipped, drawn with a hand-written 3D renderer on a 2D canvas. |
+| 🌀 **Hologram welcome screen** | Animated 3D holograms that you can spin with the mouse or a finger. |
 | 🔐 **Accounts** | JWT authentication, bcrypt passwords, and every query is scoped to its owner. |
 
 ## 📸 Screenshots
@@ -72,131 +72,70 @@
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ How it works
 
 ```mermaid
 flowchart LR
-    U["🌐 Browser<br/>TypeScript SPA"] -- "REST + SSE" --> A["⚡ FastAPI<br/>async"]
-    A -- "upload → task" --> R[("Redis")]
-    R --> W["⚙️ Celery worker"]
-    W -- "PyMuPDF → chunks<br/>→ embeddings" --> P[("PostgreSQL 16<br/>+ pgvector")]
-    A -- "HNSW · cosine<br/>scoped to the user" --> P
-    A -- "numbered excerpts" --> L["🧠 LLM<br/>Groq / Claude / OpenAI / Ollama"]
-    L -- "cited answer,<br/>token by token" --> A
-    A -- "audio" --> WH["🎤 Whisper"]
-    A -- "test JSON" --> J["☕ Reports service<br/>Java 25 · Spring Boot"]
-    J -- "PDF" --> A
+    U["🌐 Browser"] --> A["⚡ FastAPI<br/>Python API"]
+    A -- "new PDF" --> W["⚙️ Background worker<br/>Celery + Redis"]
+    W -- "text pieces<br/>+ embeddings" --> P[("PostgreSQL<br/>+ pgvector")]
+    A -- "find similar pieces" --> P
+    A -- "question + pieces" --> L["🧠 LLM<br/>Groq"]
+    A -- "test data" --> J["☕ Reports<br/>Java · Spring Boot"]
 ```
 
-Three languages, each where it fits best: **Python** for the AI pipeline, **TypeScript** for the interface, **Java** for document layout. The services talk over HTTP on Docker's internal network, and only the API is exposed.
+**When you upload a PDF**
+1. The API saves the file and answers right away; the slow work happens in a **background worker**.
+2. The worker reads the text page by page and cuts it into small pieces (*chunks*).
+3. Each piece is turned into an **embedding**: a list of numbers that captures its meaning.
+4. The pieces and their embeddings are stored in **PostgreSQL** with the **pgvector** extension.
 
-<details open>
-<summary><b>Life of a question</b>: from the keyboard to a highlighted passage</summary>
+**When you ask a question**
+1. The question is turned into an embedding too.
+2. The database returns the pieces whose meaning is **closest** to the question, only from your own documents.
+3. These pieces are sent to the **LLM** together with the question. It answers using only them and cites them as `[1]`, `[2]`.
+4. The answer appears **word by word**, like in ChatGPT.
+5. Click a citation and the PDF opens on that page, with the passage **highlighted in yellow**.
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant B as Browser
-    participant A as FastAPI
-    participant P as Postgres + pgvector
-    participant L as LLM
-    B->>A: POST /chat/stream {question, document_ids, history}
-    A->>A: embed the question (multilingual MiniLM, LRU-cached)
-    A->>P: top-k chunks by cosine distance (HNSW), owner's documents only
-    P-->>A: chunks + page numbers
-    A-->>B: SSE "conversation", then "sources"
-    A->>L: system prompt + numbered excerpts + history
-    loop streaming
-        L-->>A: token
-        A-->>B: SSE "token"
-    end
-    A-->>B: SSE "done"
-    A->>P: save the exchange to the conversation
-    B->>A: click [2] → GET /documents/{id}/pages/{n}/highlights?chunk_id=
-    A-->>B: rectangles of the cited passage → drawn in yellow over the page
-```
-
-</details>
-
-<details>
-<summary><b>Life of a document</b>: asynchronous ingestion</summary>
-
-```mermaid
-stateDiagram-v2
-    direction LR
-    [*] --> pending: POST /documents/upload → 202 Accepted
-    pending --> processing: Celery worker picks the task
-    processing --> completed: text → overlapping chunks → 384-dim embeddings → pgvector
-    processing --> failed: no text layer / corrupt file
-    failed --> pending: POST /documents/{id}/reprocess
-    completed --> [*]
-```
-
-The API never blocks on a PDF: it validates and stores the file, returns `202`, and the browser polls the status while the worker does the heavy lifting.
-
-</details>
+This technique is called **RAG** (*Retrieval-Augmented Generation*): first find the relevant text, then let the AI answer from it, so it does not make things up.
 
 ---
 
-## 🔬 Engineering highlights
+## 💡 What makes it interesting
 
-The problems that were actually interesting to solve, and how they were solved.
+### 📍 Answers you can check
+Most chatbots just say "page 12". Lumen opens the PDF and **highlights the exact passage** it used, so you can see whether the answer is true.
 
-### 1. Citations you can verify, not just page numbers
-The LLM only sees text, but the user wants to *see* the passage. When a citation is clicked, the server takes the cited chunk and PyMuPDF's word boxes for that page, normalises both, and matches **3-word sequences** (single words would light up every "the" on the page). Matching boxes are merged line by line into rectangles, which the browser draws over the rendered page.
-<sub>→ `app/pdf_view.py`</sub>
+### 🌍 Search by meaning, in any language
+The search does not look for the same words, it looks for the **same meaning**. That is why you can ask in English about a Romanian document.
 
-### 2. Retrieval that is fast *and* isolated per user
-Chunks live in PostgreSQL with a **pgvector HNSW index** (`m=16`, `ef_construction=64`, cosine ops). The ownership filter and the vector ordering run in the **same SQL query**, so another user's chunk can never reach the prompt, and an end-to-end test checks exactly that. Repeated questions skip the embedding model thanks to an LRU cache.
-<sub>→ `app/rag.py`, `app/models.py`</sub>
+### 🔐 Each user sees only their own data
+Accounts use JWT login and hashed passwords. Every search is filtered by the owner, and an automated test checks that one user cannot open another user's documents.
 
-### 3. Streaming with a typed event protocol
-`/chat/stream` speaks Server-Sent Events with four typed events (`conversation`, `sources`, `token`, `done`). The sources reach the browser **before** the first token, so citation chips render while the answer is still being written. The frontend parses them into a TypeScript discriminated union.
-<sub>→ `app/routers/chat.py`, `frontend/src/chat.ts`</sub>
+### 🎓 Tests written by AI, graded by code
+The AI writes the questions. The **server** then shuffles the answers, grades them and calculates the score, so the AI cannot get the score wrong. A second AI pass fixes the spelling of the questions.
 
-### 4. LLM-generated tests you can trust
-LLMs are good at writing questions but unreliable at bookkeeping, so the code keeps the bookkeeping:
-- excerpts are sampled **evenly across the whole document**, not just the first pages;
-- answer options are **shuffled on the server**, and grading and scoring happen on the server too;
-- a **second LLM pass proofreads** the language against the source text. A corrected question is accepted only if it still has 4 distinct options **and** every option still sits in its original position (checked with `difflib` similarity), so a "proofread" can never silently move the correct answer. Anything suspicious falls back to the original;
-- when the free tier's per-minute token limit is hit, the proofread waits and retries once instead of failing the test.
-<sub>→ `app/study.py`, `tests/test_study.py`</sub>
+### ☕ Three languages working together
+- **Python** runs the AI part.
+- **TypeScript** runs the interface.
+- A small **Java (Spring Boot)** service creates the PDF reports.
 
-### 5. The same model in 512 MB of RAM
-Free hosting tiers give 512 MB, and PyTorch alone is bigger than that. The **lite build** runs the *same* multilingual model exported to **ONNX and quantized to int8**, tokenised with SentencePiece and executed with ONNX Runtime, with no PyTorch at all. Redis and Celery are replaced by in-process ingestion. Indexing peaks at about **350 MB**, while the full build stays unchanged.
-<sub>→ `app/embeddings.py` (`LiteEncoder`), root `Dockerfile`</sub>
+Each one runs in its own **Docker** container, and the containers talk to each other over HTTP.
 
-### 6. A Java microservice, tuned for a small container
-PDF reports are rendered by a separate **Spring Boot 4 / Java 25** service with OpenPDF. It embeds DejaVu Sans with `IDENTITY_H` encoding so Romanian letters (ă, ș, ț) render correctly, and keeps each question on one page. It runs in a **384 MB** container, so the JVM is tuned for it: Serial GC, a C1-only JIT and a warm-up render at startup. The first report dropped from **19.7 s to 4.2 s**, and the ones after it take **0.44 s**. The Python API proxies to it and degrades to a clean `503` when it is down.
-<sub>→ `reports/`, `app/routers/study.py`</sub>
-
-### 7. One interface, four LLM providers
-Groq, any OpenAI-compatible API, Anthropic Claude and local Ollama all sit behind the same `stream_answer` / `complete` functions. The provider is chosen from whichever key is configured, and rate limits (`429`) become a readable message instead of a broken stream.
-<sub>→ `app/rag.py`</sub>
-
-### 8. A framework-free, strictly typed frontend
-The UI is **strict TypeScript** in small modules (no React, no `@ts-nocheck`), bundled by Vite and served by FastAPI. The hologram welcome screen is a hand-written wireframe 3D engine (projection, rotation, inertia, touch input) drawn on a plain 2D canvas, with no 3D library.
-<sub>→ `frontend/src/`</sub>
-
-### 9. Defensive by default
-- Uploads are checked by **magic bytes** (`%PDF-`), not just the extension.
-- The size limit is enforced **while the upload streams**, giving a `413` without buffering the whole file.
-- Files get UUID names on disk.
-- Passwords are hashed with bcrypt, and JWT secrets come from the environment.
-- The end-to-end suite **skips itself** unless the database name ends in `_test`, so it can never wipe real data.
+### 🪶 Runs on a free server
+A "lite" version uses a smaller, compressed copy of the same AI model. It fits in **512 MB of RAM**, so it can be hosted for free.
 
 ---
 
 ## 🧪 Quality and testing
 
-| Suite | Tests | What it covers |
+| Suite | Tests | What it checks |
 |---|:---:|---|
-| **pytest** | 35 | chunking, JWT and bcrypt, prompt building, PDF highlighting, transcription, test generation (parsing, proofread guards, scoring), and a full end-to-end flow: register → log in → upload → index → search → chat → tests → report → **user isolation** → delete |
-| **Vitest** | 20 | safe Markdown rendering (HTML escaped first), picking the best cited source, password strength, Romanian number and date formatting |
-| **JUnit** | 8 | PDF content (questions, scores, copyright), Romanian letters, a never-taken test, local dates; REST controller (snake_case JSON → PDF, `422`, health) |
-| **tsc --strict** | ✓ | the whole frontend type-checks with no escape hatches |
+| **pytest** (Python) | 35 | text splitting, login and passwords, PDF highlighting, test grading, and the whole flow: account → upload → question → test → report → delete |
+| **Vitest** (TypeScript) | 20 | message formatting, choosing the best source, password strength |
+| **JUnit** (Java) | 8 | the PDF report and its REST endpoint |
 
-**The build is the gate.** `npm test` runs inside the app's Dockerfile, and Maven runs the JUnit suite inside the reports Dockerfile, so an image with failing tests cannot be built.
+The tests run **inside the Docker build**: if a test fails, the app is not built.
 
 ---
 
@@ -263,16 +202,16 @@ The root `Dockerfile` builds the **lite** image: ONNX int8 embeddings (`EMBEDDIN
 | Layer | Technologies |
 |---|---|
 | **API** | FastAPI, async SQLAlchemy 2 (`asyncpg`), Pydantic, Server-Sent Events |
-| **Background jobs** | Celery + Redis (`acks_late`), or in-process for the lite build |
-| **Search** | PostgreSQL 16 + pgvector, HNSW index, cosine distance |
-| **Embeddings** | `paraphrase-multilingual-MiniLM-L12-v2` (384-dim), via sentence-transformers, or ONNX Runtime int8 + SentencePiece |
+| **Background jobs** | Celery + Redis |
+| **Search** | PostgreSQL 16 + pgvector (search by meaning) |
+| **Embeddings** | a multilingual sentence-transformers model that runs locally, no API needed |
 | **PDF** | PyMuPDF: text extraction, page rendering, passage location |
 | **LLM** | Groq (`openai/gpt-oss-120b`), OpenAI-compatible APIs, Anthropic Claude, Ollama |
 | **Voice** | Whisper (`whisper-large-v3-turbo` on Groq) |
 | **Reports** | Java 25, Spring Boot 4, OpenPDF, JUnit, Maven |
-| **Frontend** | TypeScript (strict), Vite, Vitest + happy-dom; no UI framework |
-| **Security** | JWT (OAuth2 password flow), bcrypt, per-user data scoping |
-| **Infrastructure** | Docker Compose, health checks, memory limits, Cloudflare tunnel |
+| **Frontend** | TypeScript, Vite, Vitest |
+| **Security** | JWT login, bcrypt-hashed passwords, each user sees only their own data |
+| **Infrastructure** | Docker Compose, Cloudflare tunnel |
 
 ## 📡 API
 
@@ -376,8 +315,8 @@ docker-compose.yml      api · worker · db · redis · reports · tunnel
 
 **Next steps I'd take**
 - **OCR** fallback (Tesseract) for scanned documents.
-- **Hybrid retrieval**: Postgres full-text (BM25-style) fused with vector search, then a cross-encoder re-ranker.
-- An **evaluation set** of question/answer/page triples, to measure retrieval recall and answer faithfulness on every change.
+- **Better search**: combine keyword search with meaning-based search.
+- A set of **test questions with known answers**, to measure how often the app finds the right page.
 - **CI on GitHub Actions** running the three test suites on every push.
 
 ---
