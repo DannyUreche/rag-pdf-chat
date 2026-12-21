@@ -510,7 +510,7 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
   .workspace.viewing { grid-template-columns: 300px minmax(0, 1fr); }
   .viewer { position: fixed; top: 0; right: 0; bottom: 0; width: min(560px, 100%); z-index: 65; box-shadow: -30px 0 90px rgba(0,0,0,.7); }
 }
-@media (max-width: 860px) { .workspace, .workspace.viewing { grid-template-columns: 1fr; } }
+@media (max-width: 860px) { .workspace, .workspace.viewing { grid-template-columns: minmax(0, 1fr); } .chat, .sidebar { min-width: 0; } } /* minmax(0, …): a long line inside can't widen the page on a phone */
 
 /* ---------- Study mode: teste ---------- */
 .study-btn { background: rgba(139,92,246,.14); border: 1px solid rgba(139,92,246,.45); color: #e4dcff; }
@@ -746,6 +746,9 @@ h1.headline em { font-family: var(--serif); font-style: normal; font-weight: 700
   .user .email { display: none; }
   .topbar { padding: 12px 14px; }
   #newChat { display: none; } /* the sidebar right below already has this button; without it the bar fits a phone */
+  .ch-title { flex-wrap: wrap; row-gap: 6px; max-width: 100%; } /* project, title, saved and export wrap instead of pushing the page sideways */
+  .ch-title b { max-width: calc(100vw - 70px); }
+  .ch-proj { max-width: 60vw; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; }
