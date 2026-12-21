@@ -16,7 +16,7 @@
 ![LLM](https://img.shields.io/badge/LLM-Groq_·_Claude_·_OpenAI_·_Ollama-8B5CF6)
 ![Tests](https://img.shields.io/badge/tests-63_automated-2EA44F)
 
-<img src="docs/screenshots/03-chat-viewer.jpg" alt="A conversation with the cited passage highlighted in the PDF" width="100%">
+<img src="docs/screenshots/05-viewer.jpg" alt="A conversation with the cited passage highlighted in the PDF" width="100%">
 
 <sub>The interface is in Romanian; documents and questions can be in any language.</sub>
 
@@ -55,18 +55,64 @@
 
 ## 📸 Screenshots
 
+<sub>Every screen of the app, from the first visit to the PDF report. The interface is in Romanian; the demo PDFs are one in Romanian (photosynthesis) and one in English (neural networks).</sub>
+
+### 🚪 First visit
+
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/01-landing.jpg" alt="Landing page"><br><sub><b>Landing page</b> with an animated demo</sub></td>
-    <td width="50%"><img src="docs/screenshots/02-picker.jpg" alt="Choosing the PDF"><br><sub><b>Choose the PDF</b> the conversation is about</sub></td>
+    <td width="50%"><img src="docs/screenshots/01-landing.jpg" alt="Landing page"><br><sub><b>Landing page:</b> an animated demo types a question and the answer, with its sources, live</sub></td>
+    <td width="50%"><img src="docs/screenshots/02-register.jpg" alt="Creating an account"><br><sub><b>Create an account:</b> the bar under the password shows how strong it is</sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/04-test-setup.jpg" alt="Test setup"><br><sub><b>New test:</b> PDF, difficulty, number of questions</sub></td>
-    <td><img src="docs/screenshots/05-test-card.jpg" alt="A card flipped after a wrong answer"><br><sub><b>Wrong answer:</b> the card flips to the explanation and the page</sub></td>
+    <td><img src="docs/screenshots/03-home.jpg" alt="Welcome screen with holograms"><br><sub><b>Welcome screen:</b> your PDF library on the left, 3D holograms you can spin, ready-made suggestions</sub></td>
+    <td><img src="docs/screenshots/11-picker.jpg" alt="Choosing the PDF"><br><sub><b>Choose the PDF</b> (or several) that the new conversation is about</sub></td>
+  </tr>
+</table>
+
+### 💬 Chatting with your PDFs
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/04-chat.jpg" alt="An answer with a citation"><br><sub><b>An answer with a citation <code>[2]</code>.</b> The project's instructions ("explain for a high-school student, with examples") shape the answer</sub></td>
+    <td width="50%"><img src="docs/screenshots/05-viewer.jpg" alt="The cited passage highlighted in the PDF"><br><sub><b>Click the source:</b> the PDF opens on the right page with the exact passage <b>highlighted in yellow</b></sub></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/06-test-result.jpg" alt="Test result"><br><sub><b>Score out of 100</b> and the history of attempts</sub></td>
-    <td><img src="docs/screenshots/07-test-review.jpg" alt="Wrong answers"><br><sub><b>Review:</b> your answer, the correct one and why</sub></td>
+    <td><img src="docs/screenshots/06-sources.jpg" alt="All sources"><br><sub><b>All the sources</b> the answer was built from, with page and relevance score</sub></td>
+    <td><img src="docs/screenshots/07-crosslingual.jpg" alt="English question about a Romanian PDF"><br><sub><b>Any language:</b> a question in English, answered from a <b>Romanian</b> PDF</sub></td>
+  </tr>
+</table>
+
+### 🗂️ Organising your work
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/screenshots/08-conv-menu.jpg" alt="Conversation menu"><br><sub><b>Conversation menu:</b> unread, pin, rename, project, section, archive, delete, each with a key</sub></td>
+    <td width="33%"><img src="docs/screenshots/09-search.jpg" alt="Searching conversations"><br><sub><b>Search</b> all conversations (<code>Ctrl</code>+<code>K</code>)</sub></td>
+    <td width="33%"><img src="docs/screenshots/10-projects.jpg" alt="Projects"><br><sub><b>Projects:</b> PDFs and conversations grouped by subject</sub></td>
+  </tr>
+</table>
+
+### 🎓 Study mode
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/12-study-setup.jpg" alt="New test"><br><sub><b>New test:</b> pick the PDF, the difficulty and 5–20 questions</sub></td>
+    <td width="50%"><img src="docs/screenshots/13-test-wrong.jpg" alt="Wrong answer"><br><sub><b>Wrong answer:</b> the card flips to the right answer, the explanation and the page</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/14-test-result.jpg" alt="Test result"><br><sub><b>Score out of 100,</b> every answer at a glance and the history of attempts</sub></td>
+    <td><img src="docs/screenshots/15-test-review.jpg" alt="Reviewing mistakes"><br><sub><b>Review your mistakes:</b> your answer, the correct one and why</sub></td>
+  </tr>
+</table>
+
+### 📄 PDF report, phone and API
+
+<table>
+  <tr>
+    <td width="36%"><img src="docs/screenshots/16-report.png" alt="PDF report"><br><sub><b>PDF report</b> made by the Java service: stats, history, every question with the right answer</sub></td>
+    <td width="20%"><img src="docs/screenshots/17-mobile.jpg" alt="On a phone"><br><sub><b>On a phone:</b> the layout adapts to small screens</sub></td>
+    <td width="44%"><img src="docs/screenshots/18-swagger.jpg" alt="Swagger API docs"><br><sub><b>API documentation</b> generated automatically at <code>/docs</code></sub></td>
   </tr>
 </table>
 
