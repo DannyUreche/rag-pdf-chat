@@ -106,13 +106,31 @@
   </tr>
 </table>
 
-### 📄 PDF report, phone and API
+### 📱 On a phone
+
+<sub>The same app on a 390 px wide screen: the layout stacks into one column and every screen stays usable with a thumb.</sub>
 
 <table>
   <tr>
-    <td width="36%"><img src="docs/screenshots/16-report.png" alt="PDF report"><br><sub><b>PDF report</b> made by the Java service: stats, history, every question with the right answer</sub></td>
-    <td width="20%"><img src="docs/screenshots/17-mobile.jpg" alt="On a phone"><br><sub><b>On a phone:</b> the layout adapts to small screens</sub></td>
-    <td width="44%"><img src="docs/screenshots/18-swagger.jpg" alt="Swagger API docs"><br><sub><b>API documentation</b> generated automatically at <code>/docs</code></sub></td>
+    <td width="25%"><img src="docs/screenshots/19-phone-landing.jpg" alt="Landing page on a phone"><br><sub><b>Landing page</b></sub></td>
+    <td width="25%"><img src="docs/screenshots/20-phone-welcome.jpg" alt="Welcome screen on a phone"><br><sub><b>Welcome</b> with the holograms</sub></td>
+    <td width="25%"><img src="docs/screenshots/21-phone-library.jpg" alt="PDF library on a phone"><br><sub><b>Your PDFs</b> and upload</sub></td>
+    <td width="25%"><img src="docs/screenshots/22-phone-conversations.jpg" alt="Conversations on a phone"><br><sub><b>Conversations</b>, pinned and by day</sub></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/23-phone-chat.jpg" alt="Chat on a phone"><br><sub><b>Chat:</b> English question, Romanian PDF</sub></td>
+    <td><img src="docs/screenshots/24-phone-viewer.jpg" alt="PDF viewer on a phone"><br><sub><b>The source</b> highlighted in the PDF</sub></td>
+    <td><img src="docs/screenshots/25-phone-test-card.jpg" alt="Test card on a phone"><br><sub><b>Test:</b> a wrong answer flips the card</sub></td>
+    <td><img src="docs/screenshots/26-phone-test-result.jpg" alt="Test result on a phone"><br><sub><b>Score</b> and next steps</sub></td>
+  </tr>
+</table>
+
+### 📄 PDF report and API
+
+<table>
+  <tr>
+    <td width="40%"><img src="docs/screenshots/16-report.png" alt="PDF report"><br><sub><b>PDF report</b> made by the Java service: stats, history, every question with the right answer</sub></td>
+    <td width="60%"><img src="docs/screenshots/18-swagger.jpg" alt="Swagger API docs"><br><sub><b>API documentation</b> generated automatically at <code>/docs</code></sub></td>
   </tr>
 </table>
 
